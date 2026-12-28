@@ -1,0 +1,4691 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>5 Ночей с Маканом ☠️☝️</title>
+<style>
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --btn-size: clamp(48px, 12.5vmin, 66px);
+    --joy-size: clamp(106px, 24vmin, 146px);
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #050508; color: #fff;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  #game-container { position: fixed; inset: 0; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* Crosshair */
+  #crosshair {
+    position: fixed; top: 50%; left: 50%;
+    width: clamp(12px, 2.2vmin, 16px);
+    height: clamp(12px, 2.2vmin, 16px);
+    transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 20; display: none;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ''; position: absolute; background: rgba(255,255,255,0.85);
+    box-shadow: 0 0 4px #000;
+  }
+  #crosshair::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
+  #crosshair::after { top: 50%; left: 0; width: 100%; height: 2px; transform: translateY(-50%); }
+
+  /* HUD */
+  #hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 30; display: none;
+  }
+  .panel {
+    background: rgba(10, 12, 18, 0.78);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: clamp(7px, 1.4vmin, 11px);
+    padding: clamp(6px, 1.3vmin, 10px) clamp(8px, 1.6vmin, 14px);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+  }
+
+  /* Top Left: Night & Tasks */
+  #top-left {
+    position: absolute;
+    top: calc(10px + var(--sat));
+    left: calc(10px + var(--sal));
+    width: clamp(178px, 34vw, 310px);
+    max-width: calc(51vw - 14px);
+  }
+  #night-title {
+    font-size: clamp(12px, 2.4vmin, 18px);
+    font-weight: 900; letter-spacing: 0.4px;
+    color: #ff4757; display: flex; justify-content: space-between; align-items: center;
+    gap: 4px; margin-bottom: 5px;
+  }
+  .mini-hdr-btns {
+    display: flex; align-items: center; gap: 4px; pointer-events: auto;
+  }
+  .mini-icon-btn {
+    background: rgba(255,255,255,0.12); color: #fff;
+    border: 1px solid rgba(255,255,255,0.22); border-radius: 5px;
+    padding: 2px 6px; font-size: clamp(11px, 2vmin, 14px);
+    cursor: pointer; line-height: 1.2;
+  }
+  .mini-icon-btn:active { background: #2d6cdf; }
+  #clock-hud {
+    font-family: 'Courier New', monospace;
+    font-size: clamp(12px, 2.3vmin, 17px);
+    color: #ff2e2e; background: #140404; padding: 1px 6px;
+    border: 1px solid #600; border-radius: 5px; text-shadow: 0 0 8px #f00;
+  }
+  .task-item {
+    font-size: clamp(9.5px, 1.75vmin, 12.5px);
+    margin: 2.5px 0; display: flex; align-items: flex-start; gap: 5px;
+    color: #e6e6e6; transition: 0.2s; line-height: 1.22;
+  }
+  .task-item.done { color: #2ed573; text-decoration: line-through; opacity: 0.85; }
+  #zone-meta {
+    margin-top: 5px;
+    font-size: clamp(9.5px, 1.65vmin, 11.5px);
+    color: #aaa; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 4px;
+    display: flex; flex-wrap: wrap; gap: 4px 8px;
+  }
+
+  /* Top Right: Stats */
+  #top-right {
+    position: absolute;
+    top: calc(10px + var(--sat));
+    right: calc(10px + var(--sar));
+    width: clamp(150px, 28vw, 250px);
+    max-width: calc(45vw - 14px);
+  }
+  .stat-row { margin-bottom: clamp(4px, 0.9vmin, 7px); }
+  .stat-row:last-child { margin-bottom: 0; }
+  .stat-label {
+    font-size: clamp(9.5px, 1.7vmin, 12px);
+    font-weight: 700; display: flex; justify-content: space-between; gap: 4px;
+    margin-bottom: 2px; white-space: nowrap; overflow: hidden;
+  }
+  .stat-label span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .bar-bg {
+    width: 100%; height: clamp(7px, 1.45vmin, 10px); background: rgba(255,255,255,0.12);
+    border-radius: 6px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
+  }
+  .bar-fill { height: 100%; transition: width 0.1s linear; border-radius: 5px; }
+  #bar-hunger { background: linear-gradient(90deg, #ff6b6b, #ffa502); }
+  #bar-thirst { background: linear-gradient(90deg, #ff7eb3, #ffb8d9); }
+  #bar-ears { background: linear-gradient(90deg, #1e90ff, #70a1ff); }
+  #bar-shout { background: linear-gradient(90deg, #2ed573, #7bed9f); }
+
+  /* Top Center: Progress / Alerts */
+  #top-center {
+    position: absolute;
+    top: calc(10px + var(--sat));
+    left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    width: min(440px, 42vw);
+    z-index: 33;
+  }
+  #poop-bar-box {
+    display: none; width: 100%; background: rgba(30, 18, 5, 0.92);
+    border: 2px solid #c98a2e; border-radius: 10px; padding: 8px 12px;
+    text-align: center; box-shadow: 0 0 24px rgba(201,138,46,0.5);
+  }
+  #poop-bar-title { font-weight: 900; font-size: clamp(11px, 2vmin, 15px); color: #ffd166; margin-bottom: 5px; }
+  #poop-bar-fill { height: 14px; width: 0%; background: linear-gradient(90deg, #8b4513, #d2691e, #ffd166); border-radius: 6px; }
+
+  #music-danger-box {
+    display: none; width: 100%; background: rgba(65, 5, 18, 0.92);
+    border: 2px solid #ff2e55; border-radius: 10px; padding: 7px 12px;
+    text-align: center; animation: pulseBorder 0.6s infinite alternate;
+  }
+  @keyframes pulseBorder {
+    from { box-shadow: 0 0 10px rgba(255,46,85,0.4); }
+    to { box-shadow: 0 0 26px rgba(255,46,85,0.95); }
+  }
+  #music-danger-title { font-weight: 900; font-size: clamp(11px, 1.9vmin, 14px); color: #ff6b81; margin-bottom: 4px; }
+  #music-exposure-fill { height: 12px; width: 0%; background: linear-gradient(90deg, #ffa502, #ff2e55, #b30000); border-radius: 5px; }
+
+  #alert-banner {
+    display: none; padding: 7px 14px; border-radius: 9px;
+    background: rgba(180, 20, 20, 0.92); border: 2px solid #ff7675;
+    font-weight: 900; font-size: clamp(11.5px, 2.1vmin, 15px); text-align: center;
+    text-shadow: 0 2px 4px #000; box-shadow: 0 0 24px rgba(255,0,0,0.6);
+  }
+  #toast-msg {
+    display: none; padding: 6px 12px; border-radius: 8px;
+    background: rgba(15, 20, 30, 0.92); border: 1px solid rgba(255,255,255,0.28);
+    font-weight: 700; font-size: clamp(11px, 2vmin, 14px); color: #fff; text-align: center;
+  }
+
+  /* Interact Prompt (clickable/tappable!) */
+  #interact-prompt {
+    position: absolute;
+    bottom: clamp(118px, 24vh, 170px);
+    left: 50%; transform: translateX(-50%);
+    display: none; padding: clamp(6px, 1.3vmin, 9px) clamp(12px, 2.5vmin, 18px);
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.84); border: 1.5px solid #ffd166;
+    color: #ffd166; font-weight: 800; font-size: clamp(12px, 2.2vmin, 15px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.7);
+    pointer-events: auto; cursor: pointer; text-align: center;
+    max-width: 82vw;
+  }
+  #interact-prompt:active { transform: translateX(-50%) scale(0.96); background: rgba(60, 48, 0, 0.92); }
+
+  /* Held item banner */
+  #held-item-box {
+    position: absolute;
+    bottom: clamp(160px, 31vh, 215px);
+    left: 50%; transform: translateX(-50%);
+    display: none; padding: 6px 13px; border-radius: 8px;
+    background: rgba(25, 110, 220, 0.9); border: 2px solid #70a1ff;
+    font-weight: 900; font-size: clamp(11px, 2vmin, 14px); text-align: center;
+    max-width: 86vw;
+  }
+
+  /* Desktop Adaptive Bottom Action Bar */
+  #bottom-bar {
+    position: absolute;
+    bottom: calc(12px + var(--sab));
+    left: 50%; transform: translateX(-50%);
+    display: flex; gap: clamp(5px, 0.9vmin, 8px);
+    flex-wrap: wrap; justify-content: center; align-items: center;
+    pointer-events: auto;
+    width: min(98vw, 1060px);
+  }
+  .action-btn {
+    background: rgba(16, 20, 30, 0.88); color: #fff;
+    border: 1.5px solid rgba(255,255,255,0.25); border-radius: 9px;
+    padding: clamp(6px, 1.15vmin, 9px) clamp(8px, 1.6vmin, 12px);
+    font-size: clamp(10.5px, 1.75vmin, 13px); font-weight: 800; cursor: pointer;
+    transition: 0.12s; display: flex; align-items: center; justify-content: center; gap: 5px;
+    white-space: nowrap;
+  }
+  .action-btn:hover { background: rgba(40, 48, 70, 0.95); border-color: #fff; }
+  .action-btn:active, .action-btn.active { transform: scale(0.95); background: #2d6cdf; border-color: #70a1ff; }
+  .action-btn.danger { border-color: #ff4757; }
+  .action-btn.danger.active { background: #ff4757; }
+  .action-btn.poop-btn { border-color: #c98a2e; background: rgba(78, 44, 14, 0.9); }
+  .action-btn.poop-btn:hover { background: rgba(112, 64, 20, 0.95); }
+  .action-btn.disabled { opacity: 0.45; cursor: not-allowed; }
+  .key-badge {
+    background: rgba(255,255,255,0.16); padding: 1px 5px; border-radius: 4px;
+    font-family: monospace; font-size: 0.85em; color: #ffd166;
+  }
+
+  /* ================= MOBILE TOUCH CONTROLS ================= */
+  #mobile-controls {
+    display: none;
+    position: fixed; inset: 0; pointer-events: none; z-index: 34;
+  }
+  body.touch-mode #mobile-controls { display: block; }
+  body.touch-mode #bottom-bar { display: none !important; }
+  body.touch-mode #lock-hint { display: none !important; }
+  body.touch-mode .key-badge { display: none; }
+
+  /* Virtual Joystick (Bottom Left) */
+  #touch-joystick-zone {
+    position: absolute;
+    left: calc(14px + var(--sal));
+    bottom: calc(16px + var(--sab));
+    width: var(--joy-size);
+    height: var(--joy-size);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #joystick-base {
+    width: 100%; height: 100%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(15,20,30,0.58) 100%);
+    border: 2px solid rgba(255,255,255,0.3);
+    box-shadow: 0 0 20px rgba(0,0,0,0.55);
+    position: relative;
+  }
+  #joystick-base::before {
+    content: '▲'; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; color: rgba(255,255,255,0.28);
+  }
+  #joystick-base::after {
+    content: '▼'; position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; color: rgba(255,255,255,0.28);
+  }
+  #joystick-knob {
+    position: absolute; top: 50%; left: 50%;
+    width: 44%; height: 44%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.9), rgba(140,165,210,0.72));
+    border: 2px solid #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+    pointer-events: none;
+  }
+
+  /* Right Bottom Mobile Action Cluster */
+  #mobile-actions {
+    position: absolute;
+    right: calc(12px + var(--sar));
+    bottom: calc(14px + var(--sab));
+    display: grid;
+    grid-template-columns: repeat(2, var(--btn-size));
+    gap: clamp(7px, 1.8vmin, 12px);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .m-btn {
+    width: var(--btn-size);
+    height: var(--btn-size);
+    border-radius: 50%;
+    background: rgba(14, 18, 28, 0.78);
+    border: 2px solid rgba(255,255,255,0.34);
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 900; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+    touch-action: none;
+    transition: transform 0.08s, background 0.12s, border-color 0.12s;
+    padding: 2px;
+  }
+  .m-btn .m-ico { font-size: clamp(18px, 4.4vmin, 24px); line-height: 1; }
+  .m-btn .m-lbl { font-size: clamp(8.5px, 1.9vmin, 11px); margin-top: 2px; line-height: 1; letter-spacing: 0.2px; }
+  .m-btn:active, .m-btn.active { transform: scale(0.92); background: rgba(45, 108, 223, 0.92); border-color: #9ec5ff; }
+  .m-btn.danger { border-color: #ff4757; background: rgba(120, 14, 28, 0.78); }
+  .m-btn.danger:active, .m-btn.danger.active { background: #ff4757; }
+  .m-btn.disabled { opacity: 0.45; }
+  .m-btn.highlight {
+    border-color: #ffd166; background: rgba(165, 120, 10, 0.85);
+    box-shadow: 0 0 18px rgba(255, 209, 102, 0.75);
+  }
+  #m-btn-throw, #m-btn-poop {
+    grid-column: 1 / -1;
+    width: 100%; height: clamp(38px, 9vmin, 50px);
+    border-radius: 26px;
+    flex-direction: row; gap: 6px;
+    display: none;
+  }
+  #m-btn-throw {
+    background: linear-gradient(135deg, #e67e22, #d35400);
+    border-color: #ffd166;
+  }
+  #m-btn-poop {
+    background: linear-gradient(135deg, #8b4513, #5c2e0e);
+    border-color: #e0a96d;
+  }
+
+  /* Utility Dock (Camera, Door, Sausage, Milk) */
+  #mobile-util-dock {
+    position: absolute;
+    bottom: calc(14px + var(--sab));
+    left: 50%; transform: translateX(-50%);
+    display: flex; gap: clamp(5px, 1.4vmin, 9px);
+    pointer-events: auto;
+    touch-action: none;
+    background: rgba(10, 12, 18, 0.68);
+    padding: clamp(4px, 1vmin, 6px);
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .m-util {
+    width: clamp(36px, 8.8vmin, 48px);
+    height: clamp(36px, 8.8vmin, 48px);
+    border-radius: 10px;
+    background: rgba(24, 30, 44, 0.88);
+    border: 1.5px solid rgba(255,255,255,0.24);
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: none;
+  }
+  .m-util span:first-child { font-size: clamp(15px, 3.6vmin, 20px); line-height: 1; }
+  .m-util span:last-child { font-size: clamp(7.5px, 1.6vmin, 9.5px); font-weight: 800; color: #cfd6e4; margin-top: 1px; }
+  .m-util:active, .m-util.active { transform: scale(0.92); background: #2d6cdf; border-color: #70a1ff; }
+
+  /* Portrait Phone Layout Tweaks */
+  @media (max-width: 680px) and (orientation: portrait) {
+    #top-center {
+      top: calc(176px + var(--sat));
+      width: 92vw;
+    }
+    #mobile-util-dock {
+      bottom: auto;
+      top: calc(128px + var(--sat));
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    #interact-prompt {
+      bottom: calc(172px + var(--sab));
+    }
+    #held-item-box {
+      bottom: calc(218px + var(--sab));
+    }
+  }
+  /* Narrow landscape phones */
+  @media (max-height: 460px) and (orientation: landscape) {
+    :root {
+      --btn-size: clamp(42px, 13.5vh, 56px);
+      --joy-size: clamp(90px, 27vh, 122px);
+    }
+    #top-left, #top-right { padding: 5px 8px; }
+    #zone-meta { display: none; }
+    #interact-prompt { bottom: calc(74px + var(--sab)); }
+    #held-item-box { bottom: calc(114px + var(--sab)); }
+  }
+  @media (max-width: 820px) {
+    #top-center { width: min(360px, 86vw); top: calc(146px + var(--sat)); }
+  }
+
+  /* Hands covering ears visual */
+  #ear-cover-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 25;
+    display: none;
+    background: radial-gradient(circle at center, transparent 35%, rgba(0,0,0,0.88) 95%);
+  }
+  .ear-hand {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: clamp(72px, 16vw, 140px); height: clamp(150px, 38vh, 280px);
+    border-radius: 70px;
+    background: linear-gradient(135deg, #d8a482, #b37855);
+    border: 4px solid #6b4226; box-shadow: 0 0 35px rgba(0,0,0,0.9);
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(28px, 6vmin, 46px);
+  }
+  #ear-hand-left { left: -20px; }
+  #ear-hand-right { right: -20px; }
+  #ear-cover-label {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(30, 144, 255, 0.9); padding: 6px 14px; border-radius: 20px;
+    font-weight: 900; font-size: clamp(11px, 2.4vmin, 14px); white-space: nowrap;
+  }
+
+  /* Shout splash */
+  #shout-splash {
+    position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0.7);
+    font-size: clamp(38px, 9vw, 92px); font-weight: 950; color: #ffeb3b;
+    text-shadow: 0 0 20px #ff0000, 4px 4px 0 #000;
+    pointer-events: none; z-index: 45; opacity: 0; transition: opacity 0.15s, transform 0.15s;
+    letter-spacing: 3px; white-space: nowrap;
+  }
+  #shout-splash.show { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+
+  /* CCTV Overlay */
+  #cctv-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 40; display: none;
+    border: clamp(6px, 1.8vmin, 14px) solid #111;
+    box-shadow: inset 0 0 110px rgba(0, 40, 15, 0.85);
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 255, 90, 0.04) 0px,
+      rgba(0, 255, 90, 0.04) 2px,
+      transparent 2px,
+      transparent 5px
+    );
+  }
+  #cctv-header {
+    position: absolute;
+    top: calc(12px + var(--sat)); left: calc(14px + var(--sal)); right: calc(14px + var(--sar));
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(12px, 2.8vmin, 20px); font-weight: 900;
+    color: #55ff88; text-shadow: 0 0 8px #0f0;
+  }
+  .rec-dot {
+    display: inline-block; width: 11px; height: 11px; border-radius: 50%;
+    background: #ff2222; margin-right: 6px; box-shadow: 0 0 10px #f00;
+    animation: blink 0.9s infinite;
+  }
+  @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+  #cctv-controls {
+    position: absolute;
+    bottom: calc(18px + var(--sab));
+    left: 50%; transform: translateX(-50%);
+    display: flex; gap: clamp(6px, 1.4vmin, 10px);
+    pointer-events: auto; flex-wrap: wrap; justify-content: center;
+    width: 94vw; max-width: 820px;
+  }
+  .cam-btn {
+    background: rgba(0, 30, 12, 0.9); color: #55ff88;
+    border: 2px solid #55ff88; border-radius: 7px;
+    padding: clamp(6px, 1.4vmin, 9px) clamp(8px, 1.8vmin, 13px);
+    font-family: 'Courier New', monospace;
+    font-weight: 900; font-size: clamp(10.5px, 2vmin, 13px); cursor: pointer;
+  }
+  .cam-btn.active, .cam-btn:hover { background: #55ff88; color: #031507; }
+
+  /* Hide overlay */
+  #hide-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 24; display: none;
+    background: radial-gradient(circle at center, transparent 22%, rgba(5, 8, 10, 0.9) 85%);
+  }
+  #hide-badge {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -180%);
+    background: rgba(20, 110, 55, 0.88); border: 1.5px solid #7bed9f;
+    padding: 5px 14px; border-radius: 20px; font-weight: 900;
+    font-size: clamp(11px, 2.2vmin, 14px); color: #fff; white-space: nowrap;
+  }
+
+  /* Start Menu */
+  #menu-screen {
+    position: fixed; inset: 0; z-index: 60;
+    background: radial-gradient(circle at 50% 35%, #230912 0%, #07070c 72%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: calc(14px + var(--sat)) 14px calc(14px + var(--sab));
+    text-align: center; overflow-y: auto; touch-action: pan-y;
+  }
+  #menu-card {
+    max-width: 740px; width: 100%;
+    background: rgba(14, 14, 22, 0.92);
+    border: 2px solid rgba(255, 71, 87, 0.55);
+    border-radius: 16px; padding: clamp(16px, 3.5vmin, 26px);
+    box-shadow: 0 0 50px rgba(255, 30, 60, 0.28);
+    margin: auto;
+  }
+  #menu-title {
+    font-size: clamp(24px, 5.5vw, 46px); font-weight: 950; margin: 0 0 6px;
+    color: #ff4757; text-shadow: 0 0 18px rgba(255,71,87,0.6), 3px 3px 0 #000;
+  }
+  #menu-sub { color: #bbb; font-size: clamp(12px, 2.4vmin, 14px); margin-bottom: 14px; }
+  .night-selector {
+    display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin: 10px 0 14px;
+  }
+  .night-pill {
+    padding: clamp(7px, 1.5vmin, 9px) clamp(11px, 2.4vmin, 15px);
+    border-radius: 8px; border: 1.5px solid #444;
+    background: #161822; color: #ddd; font-weight: 800; font-size: clamp(12px, 2.3vmin, 14px); cursor: pointer;
+  }
+  .night-pill.selected { background: #ff4757; color: #fff; border-color: #ff9aa2; box-shadow: 0 0 14px rgba(255,71,87,0.6); }
+  .mode-switch-row {
+    display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .mode-pill {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.06); color: #cfd6e4; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .mode-pill.selected { background: #2d6cdf; color: #fff; border-color: #70a1ff; }
+  .big-btn {
+    background: linear-gradient(135deg, #ff4757, #c0392b); color: #fff;
+    border: none; border-radius: 12px;
+    padding: clamp(11px, 2.3vmin, 15px) clamp(22px, 5vmin, 36px);
+    font-size: clamp(16px, 3.2vmin, 20px); font-weight: 900; cursor: pointer;
+    box-shadow: 0 6px 24px rgba(255,71,87,0.5); transition: 0.15s;
+  }
+  .big-btn:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.1); }
+  .big-btn:active { transform: scale(0.96); }
+  .controls-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 7px; text-align: left; margin-top: 14px;
+    font-size: clamp(11px, 2.1vmin, 12.5px); color: #cfd6e4;
+    background: rgba(255,255,255,0.04); padding: 10px 12px; border-radius: 10px;
+  }
+  .controls-grid b { color: #ffd166; }
+
+  /* Death Screen */
+  #death-screen {
+    position: fixed; inset: 0; z-index: 70; display: none;
+    background: radial-gradient(circle at center, rgba(175, 0, 0, 0.36) 0%, rgba(160, 0, 0, 0.72) 100%);
+    flex-direction: column; align-items: center; justify-content: space-between;
+    padding: calc(28px + var(--sat)) 16px calc(32px + var(--sab)); text-align: center;
+    pointer-events: auto;
+  }
+  #death-title {
+    font-size: clamp(36px, 8.5vw, 84px); font-weight: 950; color: #fff;
+    text-shadow: 0 0 26px #ff0000, 0 5px 0 #500, 0 0 50px #000;
+    margin: 0; animation: shakeDeath 0.45s ease-out;
+  }
+  @keyframes shakeDeath {
+    0% { transform: scale(1.4) rotate(-3deg); }
+    40% { transform: scale(0.95) rotate(2deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  #death-reason {
+    font-size: clamp(14px, 3vmin, 20px); font-weight: 800; color: #ffe0e0;
+    background: rgba(70, 0, 0, 0.76); padding: 8px 18px; border-radius: 10px;
+    border: 1px solid rgba(255, 120, 120, 0.5); margin-top: 10px; max-width: 90vw;
+  }
+  #death-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  /* Win Screen */
+  #win-screen {
+    position: fixed; inset: 0; z-index: 70; display: none;
+    background: radial-gradient(circle at center, rgba(15, 70, 35, 0.86), rgba(5, 12, 8, 0.95));
+    flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px;
+  }
+  #win-title {
+    font-size: clamp(28px, 6.5vw, 62px); font-weight: 950; color: #2ed573;
+    text-shadow: 0 0 24px rgba(46,213,115,0.6), 3px 3px 0 #000; margin-bottom: 10px;
+  }
+  #win-sub { font-size: clamp(14px, 2.8vmin, 18px); color: #dff9ea; margin-bottom: 22px; max-width: 560px; }
+
+  #lock-hint {
+    position: fixed; bottom: 64px; right: 16px; z-index: 32;
+    font-size: 11.5px; color: rgba(255,255,255,0.72);
+    background: rgba(0,0,0,0.65); padding: 5px 10px; border-radius: 6px;
+    display: none; pointer-events: none;
+  }
+
+  /* ================= NIGHT 5 WAR MODE & ANALOG FPV ================= */
+  #war-declare-box {
+    position: fixed; top: 44%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 42; display: none; flex-direction: column; align-items: center; gap: 10px;
+    background: rgba(35, 5, 10, 0.92); border: 3px solid #ff2e55;
+    border-radius: 16px; padding: clamp(14px, 3vmin, 22px) clamp(18px, 4vmin, 30px);
+    box-shadow: 0 0 45px rgba(255, 30, 60, 0.75); text-align: center;
+    pointer-events: auto; max-width: 92vw;
+  }
+  #war-declare-box h2 {
+    margin: 0; font-size: clamp(18px, 4vmin, 28px); color: #ffd166;
+    text-shadow: 0 2px 8px #000;
+  }
+  #war-declare-box p {
+    margin: 0; font-size: clamp(12px, 2.2vmin, 15px); color: #f5d0d5; max-width: 440px;
+  }
+  #btn-declare-war {
+    background: linear-gradient(135deg, #ff1e42, #a8001c);
+    color: #fff; border: 2px solid #ffd166; border-radius: 12px;
+    padding: clamp(11px, 2.2vmin, 15px) clamp(20px, 4.5vmin, 34px);
+    font-size: clamp(15px, 3vmin, 20px); font-weight: 950; cursor: pointer;
+    box-shadow: 0 0 24px rgba(255, 46, 85, 0.85);
+    animation: pulseBorder 0.7s infinite alternate;
+  }
+  #btn-declare-war:active { transform: scale(0.95); }
+
+  #boss-hp-box {
+    display: none; width: 100%; background: rgba(35, 6, 12, 0.92);
+    border: 2px solid #ff2e55; border-radius: 10px; padding: 7px 12px;
+    text-align: center; box-shadow: 0 0 24px rgba(255, 46, 85, 0.6);
+  }
+  #boss-hp-title {
+    font-weight: 950; font-size: clamp(11px, 2.1vmin, 15px); color: #ff6b81;
+    margin-bottom: 4px; letter-spacing: 0.4px;
+  }
+  #boss-hp-fill {
+    height: 14px; width: 100%;
+    background: linear-gradient(90deg, #ff1e42, #ff6b81, #ffa502);
+    border-radius: 6px; transition: width 0.08s linear;
+  }
+  #bar-hp { background: linear-gradient(90deg, #ff2e55, #2ed573); }
+  #bar-drones { background: linear-gradient(90deg, #00d2d3, #54a0ff); }
+
+  /* Analog FPV Drone Overlay */
+  #fpv-overlay {
+    position: fixed; inset: 0; z-index: 41; display: none; pointer-events: none;
+    overflow: hidden;
+    box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.88);
+    border: clamp(4px, 1.2vmin, 10px) solid #0a0a0c;
+  }
+  #fpv-static-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    opacity: 0.24; mix-blend-mode: screen; pointer-events: none;
+  }
+  #fpv-scanlines {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.32) 0px,
+        rgba(0, 0, 0, 0.32) 2px,
+        rgba(255, 255, 255, 0.04) 2px,
+        rgba(255, 255, 255, 0.04) 4px
+      );
+    animation: fpvFlicker 0.12s infinite;
+  }
+  #fpv-rollbar {
+    position: absolute; left: 0; right: 0; height: 14%;
+    background: linear-gradient(180deg, transparent, rgba(255,255,255,0.13), rgba(0,255,140,0.08), transparent);
+    animation: fpvRoll 2.2s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes fpvRoll {
+    0% { top: -18%; }
+    100% { top: 110%; }
+  }
+  @keyframes fpvFlicker {
+    0% { opacity: 0.88; transform: translateX(0px); }
+    33% { opacity: 0.96; transform: translateX(0.6px); }
+    66% { opacity: 0.84; transform: translateX(-0.6px); }
+    100% { opacity: 0.92; transform: translateX(0px); }
+  }
+  .fpv-osd {
+    position: absolute; font-family: 'Courier New', monospace; font-weight: 900;
+    color: #f4f7f5; text-shadow: 2px 0 0 rgba(255,0,60,0.75), -2px 0 0 rgba(0,220,255,0.75), 0 0 6px #000;
+    letter-spacing: 1px;
+  }
+  #fpv-nick {
+    top: calc(14px + var(--sat)); left: 50%; transform: translateX(-50%);
+    font-size: clamp(20px, 4.4vmin, 34px);
+    background: rgba(0, 0, 0, 0.45); padding: 2px 14px; border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.28);
+  }
+  #fpv-top-left {
+    top: calc(14px + var(--sat)); left: calc(16px + var(--sal));
+    font-size: clamp(11px, 2.2vmin, 16px); line-height: 1.35;
+  }
+  #fpv-top-right {
+    top: calc(14px + var(--sat)); right: calc(16px + var(--sar));
+    font-size: clamp(11px, 2.2vmin, 16px); text-align: right; line-height: 1.35;
+  }
+  #fpv-crosshair {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: clamp(46px, 9vmin, 72px); height: clamp(46px, 9vmin, 72px);
+    border: 2px solid rgba(255, 255, 255, 0.72); border-radius: 50%;
+    box-shadow: 0 0 8px #000;
+  }
+  #fpv-crosshair::before, #fpv-crosshair::after {
+    content: ''; position: absolute; background: #ff4757;
+  }
+  #fpv-crosshair::before { left: 50%; top: 15%; width: 2px; height: 70%; transform: translateX(-50%); }
+  #fpv-crosshair::after { top: 50%; left: 15%; width: 70%; height: 2px; transform: translateY(-50%); }
+  #fpv-bottom-osd {
+    bottom: calc(18px + var(--sab)); left: 50%; transform: translateX(-50%);
+    font-size: clamp(10.5px, 2vmin, 14px); text-align: center;
+    background: rgba(0,0,0,0.52); padding: 5px 12px; border-radius: 6px;
+    white-space: nowrap;
+  }
+  #fpv-nosignal {
+    position: fixed; inset: 0; z-index: 44; display: none;
+    background: #111; align-items: center; justify-content: center;
+    font-family: 'Courier New', monospace; font-size: clamp(26px, 6vw, 56px);
+    font-weight: 950; color: #fff; text-shadow: 3px 0 #f00, -3px 0 #0ff;
+    pointer-events: none;
+  }
+
+  /* War mobile buttons */
+  #mobile-war-actions {
+    position: absolute;
+    right: calc(12px + var(--sar));
+    bottom: calc(14px + var(--sab));
+    display: none;
+    grid-template-columns: repeat(2, var(--btn-size));
+    gap: clamp(7px, 1.8vmin, 12px);
+    pointer-events: auto; touch-action: none;
+  }
+  .m-btn.fire-btn {
+    border-color: #ffa502; background: rgba(180, 60, 10, 0.85);
+    box-shadow: 0 0 18px rgba(255, 165, 2, 0.7);
+  }
+  .m-btn.drone-btn {
+    border-color: #00d2d3; background: rgba(10, 85, 100, 0.85);
+    box-shadow: 0 0 16px rgba(0, 210, 211, 0.6);
+  }
+  #fpv-mobile-controls {
+    position: fixed; right: calc(14px + var(--sar)); bottom: calc(18px + var(--sab));
+    z-index: 43; display: none; flex-direction: column; gap: 10px;
+    pointer-events: auto; touch-action: none;
+  }
+  .fpv-m-btn {
+    padding: 12px 18px; border-radius: 14px; font-weight: 950;
+    font-size: clamp(13px, 2.8vmin, 16px); color: #fff; cursor: pointer;
+    border: 2px solid #ffd166; background: rgba(200, 25, 35, 0.9);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.7);
+  }
+  .fpv-m-btn.alt { border-color: #70a1ff; background: rgba(20, 45, 90, 0.88); }
+
+  /* Damage red flash */
+  
+  #interact-prompt.war-red-prompt {
+    background: linear-gradient(135deg, rgba(190, 12, 24, 0.95), rgba(120, 0, 12, 0.95));
+    border: 2.5px solid #ffd166;
+    color: #fff;
+    box-shadow: 0 0 28px rgba(255, 30, 50, 0.9);
+    animation: pulseBorder 0.65s infinite alternate;
+  }
+  #m-btn-war-declare {
+    grid-column: 1 / -1;
+    width: 100%; height: clamp(44px, 10vmin, 56px);
+    border-radius: 28px;
+    flex-direction: row; gap: 6px;
+    background: linear-gradient(135deg, #ff1e42, #a8001c);
+    border: 2.5px solid #ffd166;
+    box-shadow: 0 0 22px rgba(255, 30, 60, 0.85);
+    display: none;
+  }
+
+  #damage-flash {
+    position: fixed; inset: 0; z-index: 28; pointer-events: none;
+    background: radial-gradient(circle, transparent 40%, rgba(255, 0, 25, 0.72) 100%);
+    opacity: 0; transition: opacity 0.14s;
+  }
+
+</style>
+</head>
+<body>
+
+<div id="game-container"></div>
+<div id="crosshair"></div>
+
+<div id="damage-flash"></div>
+
+
+
+<!-- Analog FPV Drone Overlay -->
+<div id="fpv-overlay">
+  <canvas id="fpv-static-canvas"></canvas>
+  <div id="fpv-scanlines"></div>
+  <div id="fpv-rollbar"></div>
+  <div class="fpv-osd" id="fpv-nick">krutoi9898</div>
+  <div class="fpv-osd" id="fpv-top-left">
+    <div>CH: R8 5917MHz</div>
+    <div id="fpv-rssi">RSSI: -48 dBm</div>
+    <div id="fpv-alt">ALT: 3.2m</div>
+  </div>
+  <div class="fpv-osd" id="fpv-top-right">
+    <div>FPV KAMIKAZE</div>
+    <div id="fpv-bat">BAT: 16.4V</div>
+    <div id="fpv-drones-osd">DRONES: 2/3</div>
+  </div>
+  <div id="fpv-crosshair"></div>
+  <div class="fpv-osd" id="fpv-bottom-osd">WASD / ДЖОЙСТИК — ПОЛЁТ • МЫШЬ/СВАЙП — ПРИЦЕЛ • ЛКМ / F — ВЗОРВАТЬ</div>
+</div>
+<div id="fpv-nosignal">NO SIGNAL ▒▓█</div>
+<div id="fpv-mobile-controls">
+  <button class="fpv-m-btn" id="m-btn-detonate">💥 ВЗОРВАТЬ</button>
+  <button class="fpv-m-btn alt" id="m-btn-drone-up">▲ ВВЕРХ</button>
+  <button class="fpv-m-btn alt" id="m-btn-drone-down">▼ ВНИЗ</button>
+</div>
+
+
+<!-- Ear Cover Visual -->
+<div id="ear-cover-overlay">
+  <div class="ear-hand" id="ear-hand-left">🤚</div>
+  <div class="ear-hand" id="ear-hand-right">✋</div>
+  <div id="ear-cover-label">🙉 УШИ ЗАКРЫТЫ</div>
+</div>
+
+<!-- Hide Vignette (Parasha or Pigpen) -->
+<div id="hide-vignette">
+  <div id="hide-badge">🙈 ТЫ СПРЯТАЛСЯ</div>
+</div>
+
+<!-- Shout text splash -->
+<div id="shout-splash">ХУЕСОС!!!</div>
+
+<!-- CCTV Overlay -->
+<div id="cctv-overlay">
+  <div id="cctv-header">
+    <div><span class="rec-dot"></span>REC ● <span id="cctv-cam-name">CAM 01 — БУДКА И ДВОР</span></div>
+    <div>03:33 | LIVE</div>
+  </div>
+  <div id="cctv-controls">
+    <button class="cam-btn active" onclick="switchCamera(0)">1: ДВОР</button>
+    <button class="cam-btn" onclick="switchCamera(1)">2: ДОМ/АЛЬБОМ</button>
+    <button class="cam-btn" onclick="switchCamera(2)">3: КАБЕЛЬ/ПАРАША</button>
+    <button class="cam-btn" onclick="switchCamera(3)">4: ЛОГОВО</button>
+    <button class="cam-btn" onclick="switchCamera(4)">5: СВИНЬИ</button>
+    <button class="cam-btn" style="border-color:#ff6b6b;color:#ff6b6b" onclick="toggleCCTV(false)">✖ ВЫХОД</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="top-left" class="panel">
+    <div id="night-title">
+      <span id="night-label">НОЧЬ 1/5</span>
+      <div class="mini-hdr-btns">
+        <span id="clock-hud">3:33</span>
+        <button class="mini-icon-btn" id="btn-toggle-touch" title="Переключить телефон / ПК управление">📱</button>
+        <button class="mini-icon-btn" id="btn-fullscreen" title="На весь экран">⛶</button>
+      </div>
+    </div>
+    <div id="normal-tasks">
+      <div id="task-album" class="task-item">⬜ 1) Насрать на «MACAN — I AM 2»</div>
+      <div id="task-shame" class="task-item">⬜ 2) Опозорить Макана (<span id="shame-count">0</span>/3)</div>
+      <div id="task-cable" class="task-item">⬜ 3) Отрезать кабель интернета</div>
+      <div id="task-pigs" class="task-item">⬜ 4) Спасти свиней (открыть ворота)</div>
+    </div>
+    <div id="war-tasks" style="display:none">
+      <div id="wtask-declare" class="task-item">⬜ 1) Нажми красную кнопку в кабинете</div>
+      <div id="wtask-cube" class="task-item">⬜ 2) Уничтожить Большой Куб Макана</div>
+      <div id="wtask-soldiers" class="task-item">🪖 Убито военных: <span id="soldiers-killed">0</span></div>
+    </div>
+    <div id="zone-meta">
+      <span>📍 <b id="zone-label" style="color:#ffd166">Будка</b></span>
+      <span>🚪 <b id="door-label" style="color:#2ed573">ОТКР</b></span>
+      <span>💩 <b id="poop-ammo-hud" style="color:#e0a96d">0/5</b></span>
+    </div>
+  </div>
+
+  <div id="top-center">
+    <div id="boss-hp-box">
+      <div id="boss-hp-title">🧊 БОЛЬШОЙ КУБ МАКАНА — <span id="boss-hp-val">1500</span>/1500 HP | 🪖 Военных: <span id="soldiers-cnt">0</span></div>
+      <div class="bar-bg" style="height:14px"><div id="boss-hp-fill"></div></div>
+    </div>
+    <div id="poop-bar-box">
+      <div id="poop-bar-title">💩 СРЁМ НА «MACAN — I AM 2» — НЕ ДВИГАЙСЯ! (<span id="poop-sec">0.0</span>/5.0с)</div>
+      <div class="bar-bg" style="height:14px"><div id="poop-bar-fill"></div></div>
+    </div>
+    <div id="music-danger-box">
+      <div id="music-danger-title">🎵 ТРЕК МАКАНА (<span id="track-left">30</span>с) — ЗАЖМИ УШИ! (<span id="exposure-sec">0.0</span>/10с)</div>
+      <div class="bar-bg" style="height:12px"><div id="music-exposure-fill"></div></div>
+    </div>
+    <div id="alert-banner">⚠️ МАКАН ЗАХОДИТ В ДОМ! ПРЯЧЬСЯ У ПАРАШИ!</div>
+    <div id="toast-msg"></div>
+  </div>
+
+  <div id="top-right" class="panel">
+    <div id="war-stats" style="display:none">
+      <div class="stat-row">
+        <div class="stat-label"><span>❤️ Здоровье</span><span id="val-hp">100%</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-hp" style="width:100%"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label"><span>🛸 Дроны (15с)</span><span id="val-drones">3/3</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-drones" style="width:100%"></div></div>
+      </div>
+    </div>
+    <div id="normal-stats">
+    <div class="stat-row">
+      <div class="stat-label"><span>🌭 Колбаса</span><span id="val-hunger">100%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="bar-hunger" style="width:100%"></div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-label"><span>🥛 Молоко</span><span id="val-thirst">100%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="bar-thirst" style="width:100%"></div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-label"><span>🙉 Уши (КД 3с)</span><span id="val-ears">5.0с</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="bar-ears" style="width:100%"></div></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-label"><span>🗣️ Голос</span><span id="val-shout">ГОТОВ</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="bar-shout" style="width:100%"></div></div>
+    </div>
+    </div>
+  </div>
+
+  <div id="held-item-box">🔊 КОЛОНКА В РУКАХ! НАВЕДИСЬ НА МАКАНА И КИНЬ!</div>
+  <div id="interact-prompt">[E] Взаимодействовать</div>
+
+  <!-- Desktop Adaptive Bar -->
+  <div id="bottom-bar">
+    <button class="action-btn danger" id="btn-shout">
+      🗣️ ОРАТЬ «ХУЕСОС» <span class="key-badge">F</span>
+    </button>
+    <button class="action-btn" id="btn-ears">
+      🙉 УШИ (ЗАЖАТЬ) <span class="key-badge">Q</span>
+    </button>
+    <button class="action-btn" id="btn-crouch">
+      <span id="btn-crouch-text">🧎 СЕСТЬ</span> <span class="key-badge">C</span>
+    </button>
+    <button class="action-btn" id="btn-cctv">
+      📹 КАМЕРЫ <span class="key-badge">V</span>
+    </button>
+    <button class="action-btn" id="btn-door">
+      🚪 ДВЕРЬ <span class="key-badge">R</span>
+    </button>
+    <button class="action-btn" id="btn-eat">
+      🌭 КОЛБАСА <span class="key-badge">1</span>
+    </button>
+    <button class="action-btn" id="btn-drink">
+      🥛 МОЛОКО <span class="key-badge">2</span>
+    </button>
+    <button class="action-btn poop-btn" id="btn-poop" style="display:none">
+      💩 КИНУТЬ ГОВНО (<span id="btn-poop-cnt">0</span>) <span class="key-badge">X</span>
+    </button>
+    <button class="action-btn" id="btn-throw" style="display:none;background:#e67e22">
+      💥 КИНУТЬ КОЛОНКУ <span class="key-badge">G</span>
+    </button>
+    <button class="action-btn danger" id="btn-war-fire" style="display:none">
+      🔫 АВТОМАТ <span class="key-badge">ЛКМ</span>
+    </button>
+    <button class="action-btn" id="btn-war-drone" style="display:none;border-color:#00d2d3;background:rgba(10,70,85,0.92)">
+      🛸 ЗАПУСТИТЬ ДРОН (<span id="btn-drone-cnt">3</span>/3) <span class="key-badge">G</span>
+    </button>
+  </div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="mobile-controls">
+    <!-- Left Virtual Joystick -->
+    <div id="touch-joystick-zone">
+      <div id="joystick-base">
+        <div id="joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Center/Top Adaptive Utility Dock -->
+    <div id="mobile-util-dock">
+      <button class="m-util" id="m-btn-cctv"><span>📹</span><span>КАМ</span></button>
+      <button class="m-util" id="m-btn-door"><span>🚪</span><span>ДВЕРЬ</span></button>
+      <button class="m-util" id="m-btn-eat"><span>🌭</span><span>ЕДА</span></button>
+      <button class="m-util" id="m-btn-drink"><span>🥛</span><span>ПИТЬ</span></button>
+    </div>
+
+    <!-- Right Action Cluster -->
+    <div id="mobile-actions">
+      <button class="m-btn" id="m-btn-throw">
+        <span class="m-ico">💥</span><span class="m-lbl">КИНУТЬ КОЛОНКУ</span>
+      </button>
+      <button class="m-btn" id="m-btn-poop">
+        <span class="m-ico">💩</span><span class="m-lbl" id="m-poop-lbl">ГОВНО (0)</span>
+      </button>
+      <button class="m-btn" id="m-btn-interact">
+        <span class="m-ico">✋</span><span class="m-lbl">ДЕЙСТВИЕ</span>
+      </button>
+      <button class="m-btn danger" id="m-btn-shout">
+        <span class="m-ico">🗣️</span><span class="m-lbl" id="m-shout-lbl">ХУЕСОС</span>
+      </button>
+      <button class="m-btn" id="m-btn-crouch">
+        <span class="m-ico" id="m-crouch-ico">🧎</span><span class="m-lbl" id="m-crouch-lbl">СЕСТЬ</span>
+      </button>
+      <button class="m-btn" id="m-btn-ears">
+        <span class="m-ico">🙉</span><span class="m-lbl" id="m-ears-lbl">УШИ</span>
+      </button>
+    </div>
+
+    <!-- Night 5 Mobile War Cluster -->
+    <div id="mobile-war-actions">
+      <button class="m-btn" id="m-btn-war-declare">
+        <span class="m-ico">🔴</span><span class="m-lbl">ОБЪЯВИТЬ ВОЙНУ</span>
+      </button>
+      <button class="m-btn fire-btn" id="m-btn-fire">
+        <span class="m-ico">🔫</span><span class="m-lbl">ОГОНЬ</span>
+      </button>
+      <button class="m-btn drone-btn" id="m-btn-drone">
+        <span class="m-ico">🛸</span><span class="m-lbl" id="m-drone-lbl">ДРОН 3/3</span>
+      </button>
+      <button class="m-btn" id="m-btn-war-crouch">
+        <span class="m-ico">🧎</span><span class="m-lbl">ПРИСЕСТЬ</span>
+      </button>
+      <button class="m-btn" id="m-btn-war-heal">
+        <span class="m-ico">🌭</span><span class="m-lbl">ХИЛ</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="lock-hint">Кликни по экрану для обзора мышью • C/Space — сесть/встать • X/ПКМ — кинуть говно</div>
+
+<!-- Start Menu -->
+<div id="menu-screen">
+  <div id="menu-card">
+    <h1 id="menu-title">5 НОЧЕЙ С МАКАНОМ ☠️☝️</h1>
+    <div id="menu-sub">3D хоррор • Ночи 1–4: выживание • Ночь 5: ⚔️ ВОЙНА С МАКАНОМ (Автомат + 3 FPV-дрона) • ПК + Телефон</div>
+
+    <div style="font-weight:800;font-size:13px;color:#ffd166;">ВЫБЕРИ НОЧЬ:</div>
+    <div class="night-selector" id="night-selector">
+      <button class="night-pill selected" onclick="selectNight(1)">Ночь 1</button>
+      <button class="night-pill" onclick="selectNight(2)">Ночь 2</button>
+      <button class="night-pill" onclick="selectNight(3)">Ночь 3</button>
+      <button class="night-pill" onclick="selectNight(4)">Ночь 4</button>
+      <button class="night-pill" onclick="selectNight(5)">Ночь 5</button>
+    </div>
+
+    <div class="mode-switch-row">
+      <button class="mode-pill" id="pill-mode-pc" onclick="setTouchMode(false)">💻 Режим ПК</button>
+      <button class="mode-pill" id="pill-mode-phone" onclick="setTouchMode(true)">📱 Режим Телефона (Джойстик)</button>
+    </div>
+
+    <button class="big-btn" onclick="startGame()">НАЧАТЬ СМЕНУ ☝️</button>
+
+    <div class="controls-grid">
+      <div><b>📱 Телефон:</b> Джойстик слева — ходьба, свайп — обзор, кнопки справа (работают даже на ходу!)</div>
+      <div><b>💻 ПК:</b> WASD — ходить, Мышь/← → — обзор, C/Space — сесть/встать, E — действие</div>
+      <div><b>🐷 Задний двор:</b> Прячься у свиней, подбирай 5 лепёх говна, открой ворота чтобы спасти свиней (после побега прятаться нельзя!)</div>
+      <div><b>💩 Лепёхи говна (X / ПКМ / кнопка):</b> Кидай в Макана — откинет его назад на базу!</div>
+      <div><b>🙉 УШИ (Зажать Q):</b> КД всего 3 сек! Прячут от трека (макс 5с подряд; >10с трека = смерть)</div>
+      <div><b>🗣️ ХУЕСОС (F):</b> Прогоняет Макана (КД 5с) • 🌭 <b>1</b> / 🥛 <b>2</b> — еда в будке</div>
+      <div><b>⚔️ НОЧЬ 5 (ВОЙНА):</b> Объяви войну Макану! Автомат (ЛКМ) + 3 FPV-дрона (G/ПКМ, реген 15с) против Большого Куба и его военных!</div>
+    </div>
+  </div>
+</div>
+
+<!-- Death Screen -->
+<div id="death-screen">
+  <div>
+    <h1 id="death-title">вы сдохли ☠️☝️</h1>
+    <div id="death-reason">Макан тебя поймал</div>
+  </div>
+  <div id="death-btns">
+    <button class="big-btn" onclick="restartNight()">ПОПРОБОВАТЬ СНОВА</button>
+    <button class="big-btn" style="background:#333" onclick="backToMenu()">В МЕНЮ</button>
+  </div>
+</div>
+
+<!-- Win Screen -->
+<div id="win-screen">
+  <div id="win-title">НОЧЬ ПРОЙДЕНА! ☝️🔥</div>
+  <div id="win-sub">Альбом обделан, Макан опозорен, интернет отрезан, свиньи спасены!</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button class="big-btn" id="btn-next-night" style="background:linear-gradient(135deg,#2ed573,#1e9e52)" onclick="nextNight()">СЛЕДУЮЩАЯ НОЧЬ ➔</button>
+    <button class="big-btn" style="background:#333" onclick="backToMenu()">В МЕНЮ</button>
+  </div>
+</div>
+
+<!-- Three.js CDN with fallback -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"
+  onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.160.0/build/three.min.js';document.head.appendChild(s);"></script>
+
+<script>
+// ================= ASSETS =================
+const ASSETS = {
+  macanImgPrimary: 'https://raw.githubusercontent.com/krutoi9898/krutoi9898.github.io/refs/heads/main/macan.png',
+  macanImgFallback: 'https://github.com/krutoi9898/krutoi9898.github.io/raw/refs/heads/main/macan.png',
+  macanTrackPrimary: 'https://raw.githubusercontent.com/krutoi9898/krutoi9898.github.io/refs/heads/main/macan.mp3',
+  macanTrackFallback: 'https://github.com/krutoi9898/krutoi9898.github.io/raw/refs/heads/main/macan.mp3',
+  catsAudioPrimary: 'https://raw.githubusercontent.com/krutoi9898/krutoi9898.github.io/refs/heads/main/coti.mp3',
+  catsAudioFallback: 'https://github.com/krutoi9898/krutoi9898.github.io/raw/refs/heads/main/coti.mp3',
+};
+
+const EAR_COOLDOWN_SEC = 3.0; // КД на уши = 3 секунды!
+
+// ================= FAST MULTI-TOUCH BUTTON HELPER =================
+// Ensures buttons fire immediately on touchstart (even while holding joystick!) without double-firing on click
+function bindFastButton(id, fn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let lastTouchTs = 0;
+  el.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    lastTouchTs = performance.now();
+    initAudioCtx();
+    fn();
+  }, { passive: false });
+  el.addEventListener('click', (e) => {
+    if (performance.now() - lastTouchTs < 450) return;
+    e.stopPropagation();
+    initAudioCtx();
+    fn();
+  });
+}
+
+// ================= TOUCH / ADAPTIVE MODE =================
+let touchMode = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+function setTouchMode(enabled) {
+  touchMode = !!enabled;
+  document.body.classList.toggle('touch-mode', touchMode);
+  const btn = document.getElementById('btn-toggle-touch');
+  if (btn) btn.textContent = touchMode ? '📱' : '💻';
+  const pPC = document.getElementById('pill-mode-pc');
+  const pPh = document.getElementById('pill-mode-phone');
+  if (pPC) pPC.classList.toggle('selected', !touchMode);
+  if (pPh) pPh.classList.toggle('selected', touchMode);
+  if (renderer) {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchMode ? 1.5 : 2));
+  }
+  if (touchMode) exitPointerLock();
+}
+
+function toggleTouchMode() {
+  setTouchMode(!touchMode);
+  showToast(touchMode ? '📱 Включено управление для телефона' : '💻 Включено управление для ПК', 1.8);
+}
+
+function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    } else {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  } catch (e) {}
+}
+
+// ================= AUDIO MANAGER =================
+let audioCtx = null;
+function initAudioCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+const macanAudio = new Audio();
+macanAudio.preload = 'auto';
+macanAudio.src = ASSETS.macanTrackPrimary;
+macanAudio.addEventListener('error', () => {
+  if (macanAudio.src !== ASSETS.macanTrackFallback) {
+    macanAudio.src = ASSETS.macanTrackFallback;
+  }
+});
+
+const catsAudio = new Audio();
+catsAudio.preload = 'auto';
+catsAudio.src = ASSETS.catsAudioPrimary;
+catsAudio.addEventListener('error', () => {
+  if (catsAudio.src !== ASSETS.catsAudioFallback) {
+    catsAudio.src = ASSETS.catsAudioFallback;
+  }
+});
+
+function playTone(freq, dur, type='sine', vol=0.22, slideTo=null) {
+  initAudioCtx();
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+
+function playNoise(dur, vol=0.25, highpass=200) {
+  initAudioCtx();
+  if (!audioCtx) return;
+  const bufSize = Math.floor(audioCtx.sampleRate * dur);
+  const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'bandpass'; filter.frequency.value = highpass;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  src.start();
+}
+
+function sfxFart() {
+  playTone(130, 0.55, 'sawtooth', 0.35, 42);
+  playNoise(0.45, 0.25, 180);
+}
+function sfxSquish() {
+  playTone(210, 0.14, 'triangle', 0.25, 90);
+  playNoise(0.14, 0.2, 650);
+}
+function sfxSplat() {
+  playTone(160, 0.26, 'sawtooth', 0.35, 55);
+  playNoise(0.28, 0.38, 420);
+}
+function sfxOink() {
+  playTone(260, 0.13, 'sawtooth', 0.22, 420);
+  setTimeout(() => playTone(380, 0.15, 'sawtooth', 0.22, 220), 120);
+}
+function sfxSnip() {
+  playTone(900, 0.08, 'square', 0.2, 200);
+  setTimeout(() => playNoise(0.25, 0.32, 1800), 60);
+}
+function sfxEat() {
+  playNoise(0.11, 0.2, 1100);
+  setTimeout(() => playNoise(0.11, 0.2, 950), 130);
+  setTimeout(() => playNoise(0.14, 0.22, 1200), 260);
+}
+function sfxDrink() {
+  playTone(280, 0.12, 'sine', 0.2, 520);
+  setTimeout(() => playTone(300, 0.14, 'sine', 0.2, 560), 140);
+}
+function sfxDoor() {
+  playTone(120, 0.24, 'triangle', 0.28, 55);
+  playNoise(0.18, 0.18, 300);
+}
+function sfxBreak() {
+  playNoise(0.45, 0.45, 2200);
+  playTone(180, 0.35, 'sawtooth', 0.3, 40);
+}
+function sfxDeath() {
+  playTone(110, 1.4, 'sawtooth', 0.35, 32);
+  playTone(116, 1.4, 'square', 0.25, 29);
+  playNoise(0.5, 0.35, 500);
+}
+function sfxShout() {
+  playTone(180, 0.25, 'sawtooth', 0.3, 95);
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance('Хуесос!');
+      u.lang = 'ru-RU'; u.rate = 1.25; u.pitch = 0.85; u.volume = 1.0;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+
+
+function sfxGunshot() {
+  playNoise(0.08, 0.34, 1400);
+  playTone(175, 0.08, 'sawtooth', 0.28, 52);
+}
+function sfxExplosion() {
+  playNoise(0.65, 0.55, 220);
+  playTone(95, 0.6, 'sawtooth', 0.45, 22);
+  playTone(140, 0.35, 'square', 0.25, 30);
+}
+function sfxWarSiren() {
+  playTone(340, 0.65, 'sawtooth', 0.28, 620);
+  setTimeout(() => playTone(620, 0.7, 'sawtooth', 0.28, 300), 650);
+}
+function sfxDroneLaunch() {
+  playTone(220, 0.4, 'triangle', 0.22, 680);
+  playNoise(0.25, 0.14, 1800);
+}
+function sfxPlayerHit() {
+  playTone(140, 0.18, 'square', 0.3, 60);
+  playNoise(0.14, 0.25, 400);
+}
+
+// ================= TEXTURE HELPERS =================
+function makeCanvasTexture(w, h, drawFn) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  drawFn(ctx, w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeSignTexture(lines, bg='#1a1a1a', fg='#fff', border='#ff4757', fontSize=46) {
+  return makeCanvasTexture(512, 192, (ctx, w, h) => {
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = border; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w-16, h-16);
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `900 ${fontSize}px Impact, Arial Black, sans-serif`;
+    const step = h / (lines.length + 1);
+    lines.forEach((line, i) => ctx.fillText(line, w/2, step*(i+1)));
+  });
+}
+
+function makeAlbumTexture() {
+  return makeCanvasTexture(512, 512, (ctx, w, h) => {
+    const grad = ctx.createRadialGradient(w/2, h/2, 20, w/2, h/2, w/2);
+    grad.addColorStop(0, '#111');
+    grad.addColorStop(0.18, '#333');
+    grad.addColorStop(0.22, '#cfd8dc');
+    grad.addColorStop(0.5, '#7c8cff');
+    grad.addColorStop(0.75, '#ff9ff3');
+    grad.addColorStop(1, '#d1d8e0');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(w/2, h/2, w/2 - 4, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 8; ctx.stroke();
+
+    ctx.fillStyle = '#0a0a0a';
+    ctx.beginPath(); ctx.arc(w/2, h/2, 42, 0, Math.PI*2); ctx.fill();
+
+    ctx.fillStyle = '#0a0a0a';
+    ctx.font = '900 48px Impact, Arial Black, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('MACAN', w/2, 145);
+    ctx.fillStyle = '#c0392b';
+    ctx.font = '900 58px Impact, Arial Black, sans-serif';
+    ctx.fillText('I AM 2', w/2, 395);
+    ctx.fillStyle = '#111';
+    ctx.font = '700 22px Arial, sans-serif';
+    ctx.fillText('НОВЫЙ АЛЬБОМ (НЕ СРАТЬ!)', w/2, 435);
+  });
+}
+
+function makeClockTexture() {
+  return makeCanvasTexture(256, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#090202'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 10; ctx.strokeRect(4,4,w-8,h-8);
+    ctx.fillStyle = '#ff1e1e';
+    ctx.shadowColor = '#ff0000'; ctx.shadowBlur = 18;
+    ctx.font = '900 84px Courier New, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('3:33', w/2, h/2 + 4);
+  });
+}
+
+function makeFallbackMacanTexture() {
+  return makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#2c2c34'; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = '#e6b89c'; ctx.fillRect(48, 40, 160, 176);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(48, 30, 160, 42);
+    ctx.fillRect(78, 100, 32, 22); ctx.fillRect(146, 100, 32, 22);
+    ctx.fillStyle = '#ff2222';
+    ctx.fillRect(90, 107, 10, 10); ctx.fillRect(156, 107, 10, 10);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(88, 165, 80, 16);
+    ctx.fillStyle = '#fff'; ctx.font = '900 34px Impact'; ctx.textAlign = 'center';
+    ctx.fillText('MACAN', w/2, 245);
+  });
+}
+
+// ================= GAME STATE =================
+let selectedNight = 1;
+let currentNight = 1;
+let gameState = 'menu';
+
+let scene, renderer, playerCam, activeCam;
+let cctvCameras = [];
+let cctvActive = false;
+let currentCamIndex = 0;
+
+// Player
+const player = {
+  pos: new THREE.Vector3(0, 1.7, 14),
+  yaw: 0,
+  pitch: 0,
+  crouching: false,
+  hunger: 100,
+  thirst: 100,
+  earHoldTime: 0,
+  earCooldown: 0,
+  earsCovered: false,
+  earsInputHeld: false,
+  shoutCooldown: 0,
+  holdingSpeaker: false,
+  poopAmmo: 0,
+  hiddenAtParasha: false,
+  hiddenAtPigs: false,
+  movedThisFrame: false,
+};
+
+// Tasks & Night state
+const tasks = {
+  albumDone: false,
+  albumProgress: 0,
+  shameCount: 0,
+  shameTarget: 3,
+  cableCut: false,
+  pigsRescued: false,
+  catsPlayed: false,
+};
+
+// Booth
+const booth = {
+  doorClosed: false,
+  doorMesh: null,
+  bounds: { minX: -2.6, maxX: 2.6, minZ: 11.4, maxZ: 16.6 },
+};
+
+// House
+const house = {
+  bounds: { minX: -12, maxX: 12, minZ: -26, maxZ: -6 },
+  doorX: 0, doorZ: -6,
+  backDoorX: -3.5, backDoorZ: -26,
+  albumPos: new THREE.Vector3(-6.2, 0.05, -14),
+  cablePos: new THREE.Vector3(9.5, 1.5, -12),
+  parashaPos: new THREE.Vector3(8.5, 0, -22.5),
+};
+
+// Backyard Pigpen (behind the house!)
+const pigpen = {
+  bounds: { minX: -9.5, maxX: 4.5, minZ: -42.0, maxZ: -31.0 },
+  gatePos: new THREE.Vector3(-2.5, 1.0, -31.0),
+  gatePivot: null,
+  gateOpen: false,
+  gateAngle: 0,
+};
+
+// Macan AI
+const macan = {
+  mesh: null,
+  light: null,
+  pos: new THREE.Vector3(-16, 1.35, -3),
+  homePos: new THREE.Vector3(-18, 1.35, -2),
+  state: 'stalking', // 'stalking', 'fleeing', 'knocked_back', 'spinning_booth', 'entering_house', 'patrol_house', 'leaving_house'
+  baseSpeed: 2.05,
+  spinTimer: 0,
+  houseTimer: 0,
+  houseCooldown: 18,
+  fleeCooldown: 0,
+  speakerRespawnTimer: 0,
+  knockStart: new THREE.Vector3(),
+  knockProgress: 0,
+};
+
+// Track Event
+const trackEvent = {
+  active: false,
+  elapsed: 0,
+  exposure: 0,
+  nextRandomTimer: 16,
+  fromSpeaker: false,
+};
+
+// Speaker object
+const speaker = {
+  mesh: null,
+  state: 'none',
+  pos: new THREE.Vector3(),
+  vel: new THREE.Vector3(),
+  spinVel: new THREE.Vector3(),
+};
+
+// World meshes & lists
+let colliders = []; // {minX, maxX, minZ, maxZ, isBoothDoor, isPigGate}
+let cats = [];
+let pigs = [];
+let pigPoops = []; // 5 pickupable poop patties in pigpen
+let thrownPoops = []; // active thrown poop physics projectiles
+let particles = [];
+let poopGroup = null;
+let cableIntactGroup = null;
+let cableCutGroup = null;
+let routerLedMesh = null;
+let fallenPlayerGroup = null;
+let deathCamAngle = 0;
+
+// ================= NIGHT 5 WAR MODE STATE =================
+let droneCam = null;
+let rifleGroup = null;
+let rifleFlashMesh = null;
+let rifleRecoil = 0;
+let rifleFireHeld = false;
+let rifleFireTimer = 0;
+let droneUpHeld = false;
+let droneDownHeld = false;
+let fpvStaticCtx = null;
+
+const war = {
+  active: false,        // true on Night 5
+  declared: false,      // true once player declares war
+  playerHP: 100,
+  maxPlayerHP: 100,
+  drones: 3,
+  maxDrones: 3,
+  droneRegenTimer: 15.0,
+  inDrone: false,
+  noSignalTimer: 0,
+  bossDead: false,
+  bossMesh: null,
+  bossLight: null,
+  bossHP: 1500,
+  bossMaxHP: 1500,
+  bossPos: new THREE.Vector3(0, 3.4, -2),
+  bossSpawnTimer: 3.0,
+  bossHitFlash: 0,
+  buttonGroup: null,
+  buttonCap: null,
+  buttonLight: null,
+  buttonSignMat: null,
+  buttonPos: new THREE.Vector3(1.55, 1.08, 12.65),
+  soldiers: [],
+  soldiersKilled: 0,
+  bullets: [],
+  enemyBullets: [],
+  dronePos: new THREE.Vector3(),
+  droneYaw: 0,
+  dronePitch: 0,
+  droneRoll: 0,
+  droneVel: new THREE.Vector3(),
+  droneLife: 0,
+};
+
+
+// Input
+const keys = {};
+let isPointerLocked = false;
+let isMouseDragging = false;
+let lastMouseX = 0, lastMouseY = 0;
+let toastTimer = 0;
+
+const touchJoy = { active: false, id: null, dx: 0, dy: 0 };
+const touchLook = { active: false, id: null, lastX: 0, lastY: 0 };
+
+// ================= INIT THREE.JS =================
+function handleViewportResize() {
+  if (!renderer || !playerCam) return;
+  const w = window.innerWidth, h = window.innerHeight;
+  playerCam.aspect = w / h;
+  playerCam.fov = w < h ? 82 : 75;
+  playerCam.updateProjectionMatrix();
+  cctvCameras.forEach(c => { c.cam.aspect = w / h; c.cam.updateProjectionMatrix(); });
+  if (droneCam) { droneCam.aspect = w / h; droneCam.updateProjectionMatrix(); }
+  renderer.setSize(w, h);
+}
+
+function initThree() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060812);
+  scene.fog = new THREE.FogExp2(0x060812, 0.028);
+
+  playerCam = new THREE.PerspectiveCamera(window.innerWidth < window.innerHeight ? 82 : 75, window.innerWidth / window.innerHeight, 0.1, 140);
+  playerCam.rotation.order = 'YXZ';
+  scene.add(playerCam);
+  droneCam = new THREE.PerspectiveCamera(86, window.innerWidth / window.innerHeight, 0.08, 160);
+  droneCam.rotation.order = 'YXZ';
+  activeCam = playerCam;
+
+  renderer = new THREE.WebGLRenderer({ antialias: !touchMode, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, touchMode ? 1.5 : 2));
+  renderer.shadowMap.enabled = !touchMode;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.getElementById('game-container').appendChild(renderer.domElement);
+
+  const hemi = new THREE.HemisphereLight(0x4b5c88, 0x161820, 0.62);
+  scene.add(hemi);
+
+  const moon = new THREE.DirectionalLight(0x8fa8ff, 0.58);
+  moon.position.set(18, 35, 16);
+  if (!touchMode) {
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+  }
+  scene.add(moon);
+
+  buildWorld();
+  buildPigpen();
+  buildMacan();
+  buildSpeaker();
+  buildFallenPlayer();
+  buildCCTVCameras();
+  buildWarAssets();
+  setupTouchControls();
+  setupAllButtons();
+
+  window.addEventListener('resize', handleViewportResize);
+  window.addEventListener('orientationchange', () => setTimeout(handleViewportResize, 120));
+}
+
+function addBox(w, h, d, x, y, z, color, opts={}) {
+  const mat = opts.mat || new THREE.MeshStandardMaterial({
+    color, roughness: opts.roughness ?? 0.85, metalness: opts.metalness ?? 0.08
+  });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, y, z);
+  if (opts.castShadow !== false && !touchMode) mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  if (opts.collide) {
+    colliders.push({
+      minX: x - w/2, maxX: x + w/2,
+      minZ: z - d/2, maxZ: z + d/2,
+      isBoothDoor: !!opts.isBoothDoor,
+      isPigGate: !!opts.isPigGate,
+      mesh
+    });
+  }
+  return mesh;
+}
+
+function buildWorld() {
+  const groundTex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#182419'; ctx.fillRect(0,0,w,h);
+    for (let i = 0; i < 3200; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? '#1f2e1f' : '#121b13';
+      ctx.fillRect(Math.random()*w, Math.random()*h, 4, 4);
+    }
+  });
+  groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
+  groundTex.repeat.set(20, 20);
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(140, 140),
+    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, 0, -10);
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Path from booth to house
+  const path = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 18),
+    new THREE.MeshStandardMaterial({ color: 0x3b3d44, roughness: 0.9 })
+  );
+  path.rotation.x = -Math.PI / 2;
+  path.position.set(0, 0.02, 2.6);
+  scene.add(path);
+
+  // Path from house back door to pigpen
+  const backPath = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.4, 6.0),
+    new THREE.MeshStandardMaterial({ color: 0x4b4238, roughness: 0.92 })
+  );
+  backPath.rotation.x = -Math.PI / 2;
+  backPath.position.set(-3.0, 0.02, -28.5);
+  scene.add(backPath);
+
+  // Expanded yard boundary fences (backyard goes to Z = -47!)
+  const fenceColor = 0x26221e;
+  addBox(60, 3.2, 0.6, 0, 1.6, 26, fenceColor, { collide: true });
+  addBox(60, 3.2, 0.6, 0, 1.6, -47, fenceColor, { collide: true });
+  addBox(0.6, 3.2, 74, -28, 1.6, -10.5, fenceColor, { collide: true });
+  addBox(0.6, 3.2, 74, 28, 1.6, -10.5, fenceColor, { collide: true });
+
+  // Yard streetlamp
+  addBox(0.25, 6.2, 0.25, 5.2, 3.1, 3.5, 0x2f3542, { collide: true });
+  addBox(1.5, 0.2, 0.3, 4.6, 6.1, 3.5, 0x2f3542);
+  const lampBulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.26, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffdf91 })
+  );
+  lampBulb.position.set(4.0, 5.9, 3.5);
+  scene.add(lampBulb);
+  const yardLight = new THREE.PointLight(0xffcf77, 1.8, 22, 1.5);
+  yardLight.position.set(4.0, 5.5, 3.5);
+  scene.add(yardLight);
+
+  // Spooky trees
+  const treePositions = [
+    [-13, 12], [14, 10], [-15, 2], [15, -2], [-20, -16], [20, -14],
+    [12, 19], [-12, 19], [-18, -36], [16, -37], [11, -43], [-21, -42]
+  ];
+  treePositions.forEach(([tx, tz]) => {
+    addBox(0.7, 3.6, 0.7, tx, 1.8, tz, 0x3b281c, { collide: true });
+    const crown = new THREE.Mesh(
+      new THREE.ConeGeometry(2.3, 5.2, 7),
+      new THREE.MeshStandardMaterial({ color: 0x122618, roughness: 0.9 })
+    );
+    crown.position.set(tx, 5.2, tz);
+    scene.add(crown);
+  });
+
+  // ==================== GUARD BOOTH ====================
+  const bw = 0.28;
+  addBox(5.4, 0.12, 5.4, 0, 0.06, 14, 0x3a3228);
+  addBox(5.8, 0.28, 5.8, 0, 3.45, 14, 0x282320);
+  addBox(5.4, 3.4, bw, 0, 1.7, 16.6, 0x5d4b3a, { collide: true });
+  addBox(bw, 3.4, 5.4, -2.6, 1.7, 14, 0x5d4b3a, { collide: true });
+  addBox(bw, 1.2, 5.4, 2.6, 0.6, 14, 0x5d4b3a, { collide: true });
+  addBox(bw, 1.0, 5.4, 2.6, 2.9, 14, 0x5d4b3a);
+  addBox(bw, 1.2, 1.6, 2.6, 1.8, 12.1, 0x5d4b3a);
+  addBox(bw, 1.2, 1.6, 2.6, 1.8, 15.9, 0x5d4b3a);
+  addBox(1.85, 3.4, bw, -1.78, 1.7, 11.4, 0x5d4b3a, { collide: true });
+  addBox(1.85, 3.4, bw, 1.78, 1.7, 11.4, 0x5d4b3a, { collide: true });
+  addBox(2.0, 0.9, bw, 0, 2.95, 11.4, 0x5d4b3a);
+
+  const doorTex = makeSignTexture(['ДВЕРЬ', 'БУДКИ'], '#2d3436', '#dfe6e9', '#636e72', 42);
+  const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, metalness: 0.55, roughness: 0.45 });
+  booth.doorMesh = addBox(1.92, 2.55, 0.16, 0, 3.7, 11.4, 0x444444, {
+    mat: doorMat, collide: true, isBoothDoor: true
+  });
+
+  const boothSignTex = makeSignTexture(['НЕ ДЛЯ СОБАК', 'КЛЯНУСЬ ☝️'], '#f5f0dc', '#b30000', '#111', 48);
+  const boothSign = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.25), new THREE.MeshBasicMaterial({ map: boothSignTex }));
+  boothSign.position.set(0, 3.95, 11.24); boothSign.rotation.y = Math.PI; scene.add(boothSign);
+
+  const boothSignBack = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.25), new THREE.MeshBasicMaterial({ map: boothSignTex }));
+  boothSignBack.position.set(0, 3.95, 11.26); scene.add(boothSignBack);
+
+  const boothSignInside = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.72), new THREE.MeshBasicMaterial({ map: boothSignTex }));
+  boothSignInside.position.set(0, 2.95, 11.56); scene.add(boothSignInside);
+
+  const boothLight = new THREE.PointLight(0xffddaa, 1.5, 10, 1.4);
+  boothLight.position.set(0, 3.0, 14.0);
+  scene.add(boothLight);
+
+  const clockMesh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.52, 0.12), new THREE.MeshBasicMaterial({ map: makeClockTexture() }));
+  clockMesh.position.set(-1.5, 2.35, 11.62);
+  scene.add(clockMesh);
+
+  addBox(2.2, 0.9, 1.1, -1.35, 0.45, 15.6, 0x4e342e, { collide: true });
+
+  const sausage = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.11, 0.58, 12),
+    new THREE.MeshStandardMaterial({ color: 0xb03a2e, roughness: 0.6 })
+  );
+  sausage.rotation.z = Math.PI / 2;
+  sausage.position.set(-1.85, 1.02, 15.55);
+  scene.add(sausage);
+  const sausageSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.9, 0.34),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['ХАЛЯЛЬ', 'КОЛБАСА'], '#145a32', '#fff', '#2ecc71', 38), side: THREE.DoubleSide })
+  );
+  sausageSign.position.set(-1.85, 1.38, 15.55); sausageSign.rotation.y = Math.PI; scene.add(sausageSign);
+
+  const milkMat = new THREE.MeshStandardMaterial({ color: 0xffb8d9, roughness: 0.4 });
+  addBox(0.24, 0.46, 0.24, -1.0, 1.13, 15.55, 0xffb8d9, { mat: milkMat });
+  const milkSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.34),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['МОЛОКО', 'ФЕМБОЕВ'], '#ff7eb3', '#fff', '#fff', 36), side: THREE.DoubleSide })
+  );
+  milkSign.position.set(-1.0, 1.54, 15.55); milkSign.rotation.y = Math.PI; scene.add(milkSign);
+
+  addBox(1.2, 0.9, 1.0, 1.75, 0.45, 15.6, 0x3b3d42, { collide: true });
+  const monScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.82, 0.52),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['КАМЕРЫ', 'LIVE'], '#021a08', '#55ff88', '#55ff88', 48), side: THREE.DoubleSide })
+  );
+  monScreen.position.set(1.75, 1.25, 15.25); monScreen.rotation.y = Math.PI; scene.add(monScreen);
+  addBox(0.9, 0.62, 0.16, 1.75, 1.25, 15.36, 0x1e2228);
+
+  // ==================== MACAN'S HOUSE ====================
+  const hw = 0.4;
+  const hWallCol = 0x4a4340;
+  addBox(24.4, 0.14, 20.4, 0, 0.07, -16, 0x2c2827);
+  addBox(24.8, 0.35, 20.8, 0, 4.35, -16, 0x231f20);
+  // Left & Right walls
+  addBox(hw, 4.3, 20.4, -12, 2.15, -16, hWallCol, { collide: true });
+  addBox(hw, 4.3, 20.4, 12, 2.15, -16, hWallCol, { collide: true });
+  // Front wall (Z = -6) with doorway X [-1.6, 1.6]
+  addBox(10.5, 4.3, hw, -6.85, 2.15, -6, hWallCol, { collide: true });
+  addBox(10.5, 4.3, hw, 6.85, 2.15, -6, hWallCol, { collide: true });
+  addBox(3.4, 1.2, hw, 0, 3.7, -6, hWallCol);
+  // Back wall (Z = -26) with BACKYARD DOORWAY at X [-5.1, -1.9] (center -3.5)
+  addBox(6.9, 4.3, hw, -8.55, 2.15, -26, hWallCol, { collide: true });
+  addBox(13.9, 4.3, hw, 5.05, 2.15, -26, hWallCol, { collide: true });
+  addBox(3.4, 1.2, hw, -3.5, 3.7, -26, hWallCol);
+
+  const houseSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 1.2),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['ДОМ МАКАНА', '(АЛЬБОМ, КАБЕЛЬ, КОТЫ)'], '#16161e', '#ffd166', '#ff4757', 34) })
+  );
+  houseSign.position.set(0, 4.0, -5.75);
+  scene.add(houseSign);
+
+  const backDoorSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.8, 0.9),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['🐷 ЗАДНИЙ ДВОР', 'СВИНЬИ И ГОВНО ➔'], '#24170c', '#ffb8d9', '#ff7eb3', 34), side: THREE.DoubleSide })
+  );
+  backDoorSign.position.set(-3.5, 3.6, -25.7);
+  scene.add(backDoorSign);
+
+  const houseLight1 = new THREE.PointLight(0xdce6ff, 1.35, 22, 1.3);
+  houseLight1.position.set(-5, 3.8, -14); scene.add(houseLight1);
+  const houseLight2 = new THREE.PointLight(0xffe5c4, 1.35, 22, 1.3);
+  houseLight2.position.set(6, 3.8, -18); scene.add(houseLight2);
+
+  // ---- 1) ALBUM "MACAN — I AM 2" ----
+  const albumMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.55, 1.55, 0.08, 36),
+    new THREE.MeshStandardMaterial({ map: makeAlbumTexture(), metalness: 0.4, roughness: 0.25 })
+  );
+  albumMesh.position.set(house.albumPos.x, 0.18, house.albumPos.z);
+  scene.add(albumMesh);
+
+  const albumSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 0.9),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['MACAN — I AM 2', 'СЯДЬ НА 5 СЕК!'], '#1b0f26', '#ffd166', '#ff9ff3', 34), side: THREE.DoubleSide })
+  );
+  albumSign.position.set(house.albumPos.x, 1.8, house.albumPos.z);
+  scene.add(albumSign);
+
+  poopGroup = new THREE.Group();
+  const poopMat = new THREE.MeshStandardMaterial({ color: 0x5c3317, roughness: 0.75 });
+  const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), poopMat); p1.scale.set(1.2, 0.55, 1.2); p1.position.y = 0.22;
+  const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), poopMat); p2.scale.set(1.1, 0.6, 1.1); p2.position.y = 0.52;
+  const p3 = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.34, 12), poopMat); p3.position.y = 0.82;
+  poopGroup.add(p1, p2, p3);
+  poopGroup.position.set(house.albumPos.x, 0.22, house.albumPos.z);
+  poopGroup.visible = false;
+  scene.add(poopGroup);
+
+  // ---- 2) INTERNET CABLE ----
+  addBox(0.5, 0.6, 1.2, 11.45, 1.7, -12, 0x1e272e);
+  routerLedMesh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({ color: 0x00ff66 }));
+  routerLedMesh.position.set(11.15, 1.75, -12);
+  scene.add(routerLedMesh);
+
+  cableIntactGroup = new THREE.Group();
+  const intactCable = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.06, 2.2, 10),
+    new THREE.MeshStandardMaterial({ color: 0x00d2d3, emissive: 0x005566 })
+  );
+  intactCable.position.set(11.35, 1.1, -12);
+  cableIntactGroup.add(intactCable);
+  scene.add(cableIntactGroup);
+
+  cableCutGroup = new THREE.Group();
+  const cutTop = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.65, 8), new THREE.MeshStandardMaterial({ color: 0x444444 }));
+  cutTop.position.set(11.35, 1.55, -12.1); cutTop.rotation.z = 0.4;
+  const cutBot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.65, 8), new THREE.MeshStandardMaterial({ color: 0x444444 }));
+  cutBot.position.set(11.35, 0.5, -11.9); cutBot.rotation.z = -0.35;
+  cableCutGroup.add(cutTop, cutBot);
+  cableCutGroup.visible = false;
+  scene.add(cableCutGroup);
+
+  const cableSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 0.8),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['ИНТЕРНЕТ МАКАНА', 'ОТРЕЗАТЬ ✂️'], '#0b1e26', '#00f2fe', '#00f2fe', 34), side: THREE.DoubleSide })
+  );
+  cableSign.position.set(11.1, 2.55, -12); cableSign.rotation.y = -Math.PI / 2; scene.add(cableSign);
+
+  // ---- 3) PARASHA (TOILET HIDING SPOT) ----
+  addBox(0.25, 3.0, 4.4, 6.2, 1.5, -23.6, 0x57606f, { collide: true });
+  const porcelain = new THREE.MeshStandardMaterial({ color: 0xecf0f1, roughness: 0.25 });
+  addBox(0.8, 0.65, 0.85, 9.2, 0.4, -24.7, 0xecf0f1, { mat: porcelain, collide: true });
+  addBox(0.82, 1.0, 0.35, 9.2, 1.05, -25.15, 0xecf0f1, { mat: porcelain });
+  const bowlWater = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.05, 12), new THREE.MeshBasicMaterial({ color: 0x38ada9 }));
+  bowlWater.position.set(9.2, 0.74, -24.6); scene.add(bowlWater);
+
+  const parashaSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.8, 0.9),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['🚽 ПАРАША', 'ПРЯЧЬСЯ ЗДЕСЬ!'], '#1e272e', '#7bed9f', '#2ed573', 34), side: THREE.DoubleSide })
+  );
+  parashaSign.position.set(9.0, 2.5, -25.6); scene.add(parashaSign);
+
+  // ---- 4) MANY CATS IN HOUSE ----
+  const catColors = [0xff9f43, 0x2f3542, 0xf5f6fa, 0x8395a7, 0xd1a377, 0x1e272e, 0xffcccc, 0xc8a165, 0x576574, 0xfeca57];
+  const catSpots = [
+    [-8, -9], [-4, -10], [4, -9], [8, -15], [-9, -20],
+    [-2, -21], [3, -18], [-6, -23], [2, -13], [-1, -17]
+  ];
+  catSpots.forEach(([cx, cz], idx) => {
+    const g = new THREE.Group();
+    const col = catColors[idx % catColors.length];
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.68), mat); body.position.y = 0.28; g.add(body);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.34), mat); head.position.set(0, 0.5, 0.34); g.add(head);
+    const earGeo = new THREE.ConeGeometry(0.08, 0.16, 4);
+    const e1 = new THREE.Mesh(earGeo, mat); e1.position.set(-0.11, 0.72, 0.34); g.add(e1);
+    const e2 = new THREE.Mesh(earGeo, mat); e2.position.set(0.11, 0.72, 0.34); g.add(e2);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x00ff88 });
+    const ey1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.04), eyeMat); ey1.position.set(-0.08, 0.53, 0.51); g.add(ey1);
+    const ey2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.04), eyeMat); ey2.position.set(0.08, 0.53, 0.51); g.add(ey2);
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.45, 6), mat);
+    tail.position.set(0, 0.48, -0.38); tail.rotation.x = -0.6; g.add(tail);
+
+    g.position.set(cx, 0.14, cz); g.rotation.y = Math.random() * Math.PI * 2;
+    scene.add(g);
+    cats.push({ group: g, baseX: cx, baseZ: cz, angle: Math.random() * Math.PI * 2, speed: 0.45 + Math.random() * 0.5, hopPhase: Math.random() * 6.28 });
+  });
+}
+
+// ==================== BACKYARD PIGPEN + PIGS + 5 POOP PATTIES ====================
+function buildPigpen() {
+  // Pigpen bounds: X [-9.5, 4.5], Z [-42.0, -31.0]
+  // Mud floor inside pigpen
+  const mudTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#3b2618'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 600; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? '#4e3422' : '#291a10';
+      ctx.beginPath(); ctx.arc(Math.random()*w, Math.random()*h, 4 + Math.random()*10, 0, Math.PI*2); ctx.fill();
+    }
+  });
+  const mud = new THREE.Mesh(
+    new THREE.PlaneGeometry(14.2, 11.2),
+    new THREE.MeshStandardMaterial({ map: mudTex, roughness: 0.95 })
+  );
+  mud.rotation.x = -Math.PI / 2;
+  mud.position.set(-2.5, 0.03, -36.5);
+  scene.add(mud);
+
+  // Backyard warm barn light above pigpen
+  const barnLight = new THREE.PointLight(0xffcc88, 1.9, 26, 1.3);
+  barnLight.position.set(-2.5, 5.2, -35.5);
+  scene.add(barnLight);
+
+  // Wooden fence posts & rails around pigpen
+  const woodCol = 0x6b4423;
+  // Back fence (Z = -42)
+  addBox(14.2, 1.5, 0.28, -2.5, 0.75, -42.0, woodCol, { collide: true });
+  // Left fence (X = -9.5)
+  addBox(0.28, 1.5, 11.2, -9.5, 0.75, -36.5, woodCol, { collide: true });
+  // Right fence (X = 4.5) with player-sized entrance gap at Z [-34.6, -32.4] so player can enter to hide & pick poop!
+  addBox(0.28, 1.5, 7.4, 4.5, 0.75, -38.3, woodCol, { collide: true });
+  addBox(0.28, 1.5, 1.5, 4.5, 0.75, -31.7, woodCol, { collide: true });
+
+  // Small side entrance sign ("ЛАЗ К СВИНЬЯМ")
+  const sideGapSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.2, 0.65),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['ВХОД К СВИНЬЯМ', '(ПРЯТАТЬСЯ / ГОВНО)'], '#2b1b10', '#ffd166', '#ffb8d9', 26), side: THREE.DoubleSide })
+  );
+  sideGapSign.position.set(4.5, 2.2, -33.5);
+  sideGapSign.rotation.y = Math.PI / 2;
+  scene.add(sideGapSign);
+
+  // Front fence (Z = -31.0) with BIG GATE at X [-4.5, -0.5] (width 4.0)
+  addBox(5.0, 1.5, 0.28, -7.0, 0.75, -31.0, woodCol, { collide: true });
+  addBox(5.0, 1.5, 0.28, 2.0, 0.75, -31.0, woodCol, { collide: true });
+
+  // Gate posts & big sign above gate
+  addBox(0.38, 3.2, 0.38, -4.5, 1.6, -31.0, 0x4e321a);
+  addBox(0.38, 3.2, 0.38, -0.5, 1.6, -31.0, 0x4e321a);
+  const gateSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.4, 1.15),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['🐷 СВИНАРНИК', 'ВОРОТА — СПАСТИ СВИНЕЙ!'], '#2d161d', '#ffb8d9', '#ff7eb3', 32), side: THREE.DoubleSide })
+  );
+  gateSign.position.set(-2.5, 3.25, -31.0);
+  scene.add(gateSign);
+
+  // Swinging Gate (pivot at left post X = -4.5, Z = -31.0)
+  pigpen.gatePivot = new THREE.Group();
+  pigpen.gatePivot.position.set(-4.5, 0, -31.0);
+  const gateTex = makeSignTexture(['ВОРОТА', 'ОТКРЫТЬ [E]'], '#5c3418', '#ffd166', '#ffd166', 44);
+  const gateMat = new THREE.MeshStandardMaterial({ map: gateTex, roughness: 0.75 });
+  const gateMesh = new THREE.Mesh(new THREE.BoxGeometry(3.85, 1.55, 0.22), gateMat);
+  gateMesh.position.set(1.95, 0.8, 0);
+  pigpen.gatePivot.add(gateMesh);
+  scene.add(pigpen.gatePivot);
+
+  // Gate collider (disabled once gate is opened!)
+  colliders.push({
+    minX: -4.5, maxX: -0.5,
+    minZ: -31.2, maxZ: -30.8,
+    isPigGate: true
+  });
+
+  // ---- 6 CUTE 3D PIGS ----
+  const pigSpots = [
+    [-7.0, -34.0], [-4.5, -38.5], [-1.0, -36.5],
+    [1.8, -39.0], [-6.5, -39.8], [1.5, -35.0]
+  ];
+  const pigPink = new THREE.MeshStandardMaterial({ color: 0xffa6c9, roughness: 0.7 });
+  const snoutMat = new THREE.MeshStandardMaterial({ color: 0xff7aa8, roughness: 0.65 });
+  const darkMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+
+  pigSpots.forEach(([px, pz], idx) => {
+    const g = new THREE.Group();
+    // Chubby body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.68, 1.25), pigPink);
+    body.position.y = 0.65; g.add(body);
+    // Head
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.55), pigPink);
+    head.position.set(0, 0.78, 0.72); g.add(head);
+    // Snout
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.16), snoutMat);
+    snout.position.set(0, 0.7, 1.05); g.add(snout);
+    // Nostrils
+    const n1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.04), darkMat); n1.position.set(-0.07, 0.7, 1.13); g.add(n1);
+    const n2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.04), darkMat); n2.position.set(0.07, 0.7, 1.13); g.add(n2);
+    // Eyes
+    const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.04), darkMat); e1.position.set(-0.18, 0.88, 1.0); g.add(e1);
+    const e2 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.04), darkMat); e2.position.set(0.18, 0.88, 1.0); g.add(e2);
+    // Ears
+    const ear1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.1), snoutMat); ear1.position.set(-0.26, 1.08, 0.72); ear1.rotation.z = 0.4; g.add(ear1);
+    const ear2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.1), snoutMat); ear2.position.set(0.26, 1.08, 0.72); ear2.rotation.z = -0.4; g.add(ear2);
+    // 4 Legs
+    [[-0.26, 0.42], [0.26, 0.42], [-0.26, -0.42], [0.26, -0.42]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.38, 0.2), snoutMat);
+      leg.position.set(lx, 0.19, lz); g.add(leg);
+    });
+    // Tail
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.22), snoutMat);
+    tail.position.set(0, 0.78, -0.7); g.add(tail);
+
+    g.position.set(px, 0.03, pz);
+    scene.add(g);
+    pigs.push({
+      group: g,
+      homeX: px, homeZ: pz,
+      angle: Math.random() * Math.PI * 2,
+      speed: 0.6 + Math.random() * 0.45,
+      hopPhase: Math.random() * 6.28,
+      escaped: false,
+      escapePhase: 0, // 0: to gate, 1: sprint away
+      escapeDirX: (idx % 2 === 0 ? -1 : 1) * (10 + Math.random() * 14),
+    });
+  });
+
+  // ---- 5 POOP PATTIES ("5 ЛЕПЕХ ГОВНА") IN PIGPEN ----
+  const pattyPositions = [
+    [-7.4, -32.6],
+    [-5.8, -36.5],
+    [-2.5, -39.5],
+    [1.4, -37.2],
+    [2.2, -33.2],
+  ];
+  pattyPositions.forEach(([x, z]) => {
+    const g = createPoopPattyMesh(1.0);
+    g.position.set(x, 0.06, z);
+    scene.add(g);
+    pigPoops.push({ mesh: g, pos: new THREE.Vector3(x, 0.25, z), collected: false });
+  });
+}
+
+function createPoopPattyMesh(scale=1.0) {
+  const g = new THREE.Group();
+  const mat1 = new THREE.MeshStandardMaterial({ color: 0x6b3b14, roughness: 0.75 });
+  const mat2 = new THREE.MeshStandardMaterial({ color: 0x824a1c, roughness: 0.7 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 0.14, 12), mat1);
+  base.position.y = 0.07; g.add(base);
+  const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.13, 12), mat2);
+  mid.position.y = 0.18; g.add(mid);
+  const top = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.18, 10), mat1);
+  top.position.y = 0.30; g.add(top);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function buildMacan() {
+  const fallbackTex = makeFallbackMacanTexture();
+  const mat = new THREE.MeshStandardMaterial({ map: fallbackTex, roughness: 0.4, metalness: 0.1 });
+
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  loader.load(ASSETS.macanImgPrimary, (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    mat.map = tex; mat.needsUpdate = true;
+  }, undefined, () => {
+    loader.load(ASSETS.macanImgFallback, (tex2) => {
+      tex2.colorSpace = THREE.SRGBColorSpace;
+      mat.map = tex2; mat.needsUpdate = true;
+    });
+  });
+
+  macan.mesh = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.3, 2.3), mat);
+  macan.mesh.position.copy(macan.pos);
+  scene.add(macan.mesh);
+
+  macan.light = new THREE.PointLight(0xff1e42, 2.0, 14, 1.5);
+  macan.mesh.add(macan.light);
+}
+
+function buildSpeaker() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.32, 0.92, 16),
+    new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.45, metalness: 0.35 })
+  );
+  body.rotation.z = Math.PI / 2;
+  g.add(body);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xff2e55 });
+  const r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.95, 16), ringMat);
+  r1.rotation.z = Math.PI / 2;
+  g.add(r1);
+  const lbl = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.55, 0.22),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture(['КОЛОНКА'], '#ff2e55', '#fff', '#fff', 56) })
+  );
+  lbl.position.set(0, 0.33, 0); lbl.rotation.x = -Math.PI / 2;
+  g.add(lbl);
+
+  g.visible = false;
+  scene.add(g);
+  speaker.mesh = g;
+}
+
+function buildFallenPlayer() {
+  const g = new THREE.Group();
+  const shirt = new THREE.MeshStandardMaterial({ color: 0x2c3e50, roughness: 0.8 });
+  const pants = new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.9 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.7 });
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.9, 0.35), shirt); torso.position.set(0, 0.95, 0); g.add(torso);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skin); head.position.set(0, 1.62, 0); g.add(head);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.5), new THREE.MeshStandardMaterial({ color: 0x111520 }));
+  cap.position.set(0, 1.85, 0.05); g.add(cap);
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), shirt); armL.position.set(-0.55, 1.05, 0); armL.rotation.z = 0.65; g.add(armL);
+  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), shirt); armR.position.set(0.55, 1.0, 0); armR.rotation.z = -0.8; g.add(armR);
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.82, 0.25), pants); legL.position.set(-0.2, 0.22, 0); legL.rotation.z = 0.2; g.add(legL);
+  const legR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.82, 0.25), pants); legR.position.set(0.22, 0.22, 0); legR.rotation.z = -0.28; g.add(legR);
+
+  g.rotation.x = -Math.PI / 2;
+  g.position.set(0, 0.26, 0);
+  g.visible = false;
+  scene.add(g);
+  fallenPlayerGroup = g;
+}
+
+function buildCCTVCameras() {
+  const specs = [
+    { name: 'CAM 01 — ДВОР И БУДКА', pos: [7.5, 5.8, 7.5], look: [0, 1.4, 10.5] },
+    { name: 'CAM 02 — ДОМ (АЛЬБОМ И КОТЫ)', pos: [-10.5, 3.8, -7.2], look: [-3.5, 0.8, -16] },
+    { name: 'CAM 03 — КАБЕЛЬ И ПАРАША', pos: [3.0, 3.8, -8.0], look: [9.5, 1.2, -18.5] },
+    { name: 'CAM 04 — ЛОГОВО МАКАНА', pos: [-11.5, 6.2, 7.0], look: [-17, 1.4, -4] },
+    { name: 'CAM 05 — ЗАДНИЙ ДВОР (СВИНЬИ)', pos: [6.5, 6.2, -28.0], look: [-2.5, 0.8, -37.0] },
+  ];
+  cctvCameras = specs.map(s => {
+    const cam = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 120);
+    cam.position.set(...s.pos);
+    cam.lookAt(...s.look);
+    return { name: s.name, cam };
+  });
+}
+
+
+// ================= NIGHT 5 WAR BUILDERS & SYSTEMS =================
+function buildWarAssets() {
+  // 1) 1st-Person AK/Assault Rifle attached to playerCam
+  rifleGroup = new THREE.Group();
+  const metalDark = new THREE.MeshStandardMaterial({ color: 0x20242b, roughness: 0.45, metalness: 0.7 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c451e, roughness: 0.75 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x454d59, roughness: 0.35, metalness: 0.8 });
+
+  const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.46), metalDark);
+  receiver.position.set(0, 0, -0.1);
+  rifleGroup.add(receiver);
+
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.48, 8), steelMat);
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.set(0, 0.025, -0.52);
+  rifleGroup.add(barrel);
+
+  const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.078, 0.24), woodMat);
+  handguard.position.set(0, 0.0, -0.38);
+  rifleGroup.add(handguard);
+
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.28), woodMat);
+  stock.position.set(0, -0.03, 0.22);
+  rifleGroup.add(stock);
+
+  const mag = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.22, 0.09), metalDark);
+  mag.position.set(0, -0.14, -0.18);
+  mag.rotation.x = 0.26;
+  rifleGroup.add(mag);
+
+  const sight = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.055, 0.02), metalDark);
+  sight.position.set(0, 0.065, -0.68);
+  rifleGroup.add(sight);
+
+  rifleFlashMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.09, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffee55 })
+  );
+  rifleFlashMesh.position.set(0, 0.025, -0.80);
+  rifleFlashMesh.visible = false;
+  rifleGroup.add(rifleFlashMesh);
+
+  rifleGroup.position.set(0.28, -0.26, -0.52);
+  rifleGroup.visible = false;
+  playerCam.add(rifleGroup);
+
+  // 2) Giant Boss Macan Cube (6.4 x 6.4 x 6.4)
+  const fallbackTex = makeFallbackMacanTexture();
+  const bossMat = new THREE.MeshStandardMaterial({ map: fallbackTex, roughness: 0.35, metalness: 0.15 });
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  loader.load(ASSETS.macanImgPrimary, (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    bossMat.map = tex; bossMat.needsUpdate = true;
+  }, undefined, () => {
+    loader.load(ASSETS.macanImgFallback, (tex2) => {
+      tex2.colorSpace = THREE.SRGBColorSpace;
+      bossMat.map = tex2; bossMat.needsUpdate = true;
+    });
+  });
+
+  war.bossMesh = new THREE.Mesh(new THREE.BoxGeometry(6.4, 6.4, 6.4), bossMat);
+  war.bossMesh.position.copy(war.bossPos);
+  war.bossMesh.visible = false;
+  scene.add(war.bossMesh);
+
+  war.bossLight = new THREE.PointLight(0xff1e42, 4.0, 32, 1.4);
+  war.bossMesh.add(war.bossLight);
+
+  // 3) 3D RED WAR BUTTON PEDESTAL INSIDE GUARD BOOTH ("КАБИНЕТ")
+  const btnGroup = new THREE.Group();
+  btnGroup.position.set(1.55, 0, 12.65);
+
+  const pedMat = new THREE.MeshStandardMaterial({ color: 0x262a33, roughness: 0.55, metalness: 0.5 });
+  const pedBase = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.14, 0.72), pedMat);
+  pedBase.position.y = 0.07;
+  btnGroup.add(pedBase);
+
+  const pedCol = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.88, 0.46), pedMat);
+  pedCol.position.y = 0.56;
+  btnGroup.add(pedCol);
+
+  // Hazard yellow-black console top box
+  const hazTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#f1c40f'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#151515';
+    for (let i = -h; i < w + h; i += 36) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0); ctx.lineTo(i + 18, 0);
+      ctx.lineTo(i + 18 - h, h); ctx.lineTo(i - h, h);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#22262e';
+    ctx.fillRect(24, 24, w - 48, h - 48);
+  });
+  const topConsole = new THREE.Mesh(
+    new THREE.BoxGeometry(0.68, 0.14, 0.68),
+    new THREE.MeshStandardMaterial({ map: hazTex, roughness: 0.45, metalness: 0.3 })
+  );
+  topConsole.position.y = 1.03;
+  btnGroup.add(topConsole);
+
+  // Metallic bezel ring around red button
+  const bezel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.30, 0.06, 24),
+    new THREE.MeshStandardMaterial({ color: 0x15181e, metalness: 0.75, roughness: 0.3 })
+  );
+  bezel.position.y = 1.12;
+  btnGroup.add(bezel);
+
+  // BIG GLOWING RED BUTTON CAP
+  const capMat = new THREE.MeshStandardMaterial({
+    color: 0xff1122,
+    emissive: 0xcc0011,
+    emissiveIntensity: 0.9,
+    roughness: 0.25,
+    metalness: 0.15
+  });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.14, 24), capMat);
+  cap.position.y = 1.20;
+  btnGroup.add(cap);
+  war.buttonCap = cap;
+
+  // Pulsing red point light right above the button
+  const btnLight = new THREE.PointLight(0xff1e33, 2.2, 6.5, 1.5);
+  btnLight.position.set(0, 1.55, 0);
+  btnGroup.add(btnLight);
+  war.buttonLight = btnLight;
+
+  // Floating sign above the red button (facing into the booth toward player!)
+  war.buttonSignMat = new THREE.MeshBasicMaterial({
+    map: makeSignTexture(['🔴 КРАСНАЯ КНОПКА', 'ОБЪЯВИТЬ ВОЙНУ [E]'], '#2b0408', '#ffd166', '#ff1e42', 36),
+    side: THREE.DoubleSide
+  });
+  const btnSign = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.56), war.buttonSignMat);
+  btnSign.position.set(0, 1.85, 0);
+  btnSign.rotation.y = -0.55;
+  btnGroup.add(btnSign);
+
+  btnGroup.visible = false;
+  scene.add(btnGroup);
+  war.buttonGroup = btnGroup;
+
+  // Analog FPV static noise canvas
+  const stCanvas = document.getElementById('fpv-static-canvas');
+  if (stCanvas) {
+    stCanvas.width = 200;
+    stCanvas.height = 120;
+    fpvStaticCtx = stCanvas.getContext('2d');
+  }
+}
+
+function createSoldierMesh() {
+  const g = new THREE.Group();
+  const camo = new THREE.MeshStandardMaterial({ color: 0x3b4d2b, roughness: 0.85 });
+  const vest = new THREE.MeshStandardMaterial({ color: 0x22291c, roughness: 0.8 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xdca987, roughness: 0.7 });
+  const helmetMat = new THREE.MeshStandardMaterial({ color: 0x2d3a22, roughness: 0.65 });
+  const visorMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });
+  const gunMat = new THREE.MeshStandardMaterial({ color: 0x1a1c20, metalness: 0.6, roughness: 0.4 });
+
+  // Legs
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.24), camo); legL.position.set(-0.18, 0.39, 0); g.add(legL);
+  const legR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.24), camo); legR.position.set(0.18, 0.39, 0); g.add(legR);
+  // Torso + vest
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.78, 0.36), vest); torso.position.set(0, 1.15, 0); g.add(torso);
+  // Arms
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.2), camo); armL.position.set(-0.42, 1.15, 0.16); armL.rotation.x = -0.9; g.add(armL);
+  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.2), camo); armR.position.set(0.42, 1.15, 0.16); armR.rotation.x = -0.9; g.add(armR);
+  // Head + Helmet + Red Visor
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), skin); head.position.set(0, 1.72, 0); g.add(head);
+  const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.46), helmetMat); helmet.position.set(0, 1.88, 0); g.add(helmet);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.10, 0.06), visorMat); visor.position.set(0, 1.74, 0.20); g.add(visor);
+  // Rifle
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.75), gunMat); gun.position.set(0.22, 1.12, 0.56); g.add(gun);
+  return g;
+}
+
+function spawnSoldierNearBoss() {
+  if (!war.active || !war.declared || war.bossDead) return;
+  if (war.soldiers.length >= 7) return;
+  const ang = Math.random() * Math.PI * 2;
+  const dist = 4.6 + Math.random() * 2.5;
+  const sx = Math.max(-24, Math.min(24, war.bossPos.x + Math.cos(ang) * dist));
+  const sz = Math.max(-42, Math.min(22, war.bossPos.z + Math.sin(ang) * dist));
+  const mesh = createSoldierMesh();
+  mesh.position.set(sx, 0, sz);
+  scene.add(mesh);
+  war.soldiers.push({
+    mesh,
+    pos: new THREE.Vector3(sx, 0, sz),
+    hp: 65,
+    shootTimer: 1.4 + Math.random() * 1.5,
+    speed: 2.3 + Math.random() * 0.9,
+    walkPhase: Math.random() * 6.28,
+  });
+}
+
+function declareWar() {
+  if (!war.active || war.declared) return;
+  initAudioCtx();
+  war.declared = true;
+
+  // Physically press down the 3D red button in the booth!
+  if (war.buttonCap) {
+    war.buttonCap.position.y = 1.13;
+    war.buttonCap.material.color.setHex(0x660a10);
+    war.buttonCap.material.emissive.setHex(0x220000);
+    war.buttonCap.material.emissiveIntensity = 0.25;
+  }
+  if (war.buttonLight) war.buttonLight.intensity = 0.4;
+  if (war.buttonSignMat) {
+    war.buttonSignMat.map = makeSignTexture(['⚔️ ВОЙНА ИДЁТ!', 'УНИЧТОЖЬ МАКАНА!'], '#1a0608', '#2ed573', '#2ed573', 38);
+    war.buttonSignMat.needsUpdate = true;
+  }
+
+  const mDecl = document.getElementById('m-btn-war-declare');
+  if (mDecl) mDecl.style.display = 'none';
+  const promptEl = document.getElementById('interact-prompt');
+  promptEl.classList.remove('war-red-prompt');
+  promptEl.style.display = 'none';
+
+  document.getElementById('boss-hp-box').style.display = 'block';
+  document.getElementById('wtask-declare').classList.add('done');
+  document.getElementById('wtask-declare').textContent = '✅ 1) Война Макану объявлена!';
+  if (rifleGroup) rifleGroup.visible = true;
+  war.bossMesh.visible = true;
+  macan.mesh.visible = false;
+  playTone(180, 0.12, 'square', 0.35, 90);
+  sfxWarSiren();
+  spawnParticles(war.buttonPos, 0xff2e55, 18, 5);
+  showToast('🔴 КНОПКА НАЖАТА! ВОЙНА МАКАНУ ОБЪЯВЛЕНА! Уничтожь Большой Куб и военных!', 4.2);
+
+  // Initial squad of 3 soldiers
+  for (let i = 0; i < 3; i++) spawnSoldierNearBoss();
+  if (!touchMode) requestPointerLock();
+}
+
+function startRifleFire() {
+  if (!war.active || !war.declared || war.inDrone || cctvActive || war.bossDead) return;
+  rifleFireHeld = true;
+  if (rifleFireTimer <= 0) {
+    fireRifleShot();
+    rifleFireTimer = 0.11;
+  }
+}
+
+function fireRifleShot() {
+  if (!war.active || !war.declared || war.inDrone || cctvActive || war.bossDead) return;
+  sfxGunshot();
+  rifleRecoil = 1.0;
+  if (rifleFlashMesh) {
+    rifleFlashMesh.visible = true;
+    setTimeout(() => { if (rifleFlashMesh) rifleFlashMesh.visible = false; }, 45);
+  }
+
+  const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ')).normalize();
+  // Slight realistic spread
+  dir.x += (Math.random() - 0.5) * 0.02;
+  dir.y += (Math.random() - 0.5) * 0.02;
+  dir.z += (Math.random() - 0.5) * 0.02;
+  dir.normalize();
+
+  const startPos = player.pos.clone().addScaledVector(dir, 0.85);
+  startPos.y -= 0.08;
+
+  const bulletMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.06, 6, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffeb3b })
+  );
+  bulletMesh.position.copy(startPos);
+  scene.add(bulletMesh);
+
+  war.bullets.push({
+    mesh: bulletMesh,
+    pos: startPos,
+    vel: dir.multiplyScalar(68),
+    life: 1.4,
+  });
+}
+
+function launchFPVDrone() {
+  if (!war.active || !war.declared || war.bossDead || cctvActive) return;
+  if (war.inDrone) {
+    detonateDrone();
+    return;
+  }
+  if (war.drones <= 0) {
+    showToast(`🛸 Нет дронов! Восстановление через ${war.droneRegenTimer.toFixed(1)}с`, 1.8);
+    return;
+  }
+  war.drones--;
+  war.inDrone = true;
+  war.droneLife = 28.0;
+  rifleFireHeld = false;
+  if (rifleGroup) rifleGroup.visible = false;
+
+  const fwd = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ')).normalize();
+  war.dronePos.copy(player.pos).addScaledVector(fwd, 1.5);
+  war.dronePos.y = Math.max(1.6, war.dronePos.y + 0.6);
+  war.droneYaw = player.yaw;
+  war.dronePitch = Math.max(-0.5, Math.min(0.4, player.pitch));
+  war.droneRoll = 0;
+
+  activeCam = droneCam;
+  document.getElementById('fpv-overlay').style.display = 'block';
+  document.getElementById('crosshair').style.display = 'none';
+  if (touchMode) {
+    document.getElementById('mobile-war-actions').style.display = 'none';
+    document.getElementById('fpv-mobile-controls').style.display = 'flex';
+  }
+  sfxDroneLaunch();
+  showToast('🛸 FPV-ДРОН ЗАПУЩЕН [krutoi9898]! Наведись на Куб или военных!', 2.6);
+}
+
+function detonateDrone() {
+  if (!war.inDrone) return;
+  war.inDrone = false;
+  droneUpHeld = false;
+  droneDownHeld = false;
+  sfxExplosion();
+
+  const blastPos = war.dronePos.clone();
+  spawnParticles(blastPos, 0xff5500, 38, 12);
+  spawnParticles(blastPos, 0xffeb3b, 26, 9);
+  spawnParticles(blastPos, 0x222222, 20, 7);
+
+  // Damage Giant Macan Cube if within blast radius (center + half size 3.2 -> check dist < 8.5)
+  const distBoss = blastPos.distanceTo(war.bossPos);
+  if (distBoss < 8.8 && !war.bossDead) {
+    const dmg = distBoss < 5.8 ? 340 : 210;
+    damageBoss(dmg, '💥 ПРЯМОЕ ПОПАДАНИЕ FPV-ДРОНОМ ПО КУБУ МАКАНА!');
+  }
+
+  // Damage soldiers in blast radius
+  let killedNow = 0;
+  for (let i = war.soldiers.length - 1; i >= 0; i--) {
+    const s = war.soldiers[i];
+    const sCenter = new THREE.Vector3(s.pos.x, 1.0, s.pos.z);
+    if (blastPos.distanceTo(sCenter) < 7.2) {
+      spawnParticles(sCenter, 0xff2e55, 18, 7);
+      scene.remove(s.mesh);
+      war.soldiers.splice(i, 1);
+      war.soldiersKilled++;
+      killedNow++;
+    }
+  }
+  if (killedNow > 0) {
+    showToast(`💥 Дрон взорвал ${killedNow} военных Макана!`, 2.2);
+  }
+
+  // Brief analog NO SIGNAL snow before returning to player
+  document.getElementById('fpv-overlay').style.display = 'none';
+  document.getElementById('fpv-mobile-controls').style.display = 'none';
+  document.getElementById('fpv-nosignal').style.display = 'flex';
+  war.noSignalTimer = 0.42;
+
+  activeCam = playerCam;
+  if (rifleGroup && !war.bossDead) rifleGroup.visible = true;
+  document.getElementById('crosshair').style.display = 'block';
+  if (touchMode && war.active) {
+    document.getElementById('mobile-war-actions').style.display = 'grid';
+  }
+}
+
+function damageBoss(amount, toastText=null) {
+  if (war.bossDead) return;
+  war.bossHP = Math.max(0, war.bossHP - amount);
+  war.bossHitFlash = 0.14;
+  if (toastText) showToast(toastText, 2.2);
+
+  if (war.bossHP <= 0) {
+    war.bossDead = true;
+    sfxExplosion();
+    setTimeout(sfxExplosion, 260);
+    setTimeout(sfxExplosion, 540);
+    spawnParticles(war.bossPos, 0xff2e55, 65, 16);
+    spawnParticles(war.bossPos, 0xffeb3b, 50, 14);
+    spawnParticles(war.bossPos, 0xffffff, 35, 12);
+    war.bossMesh.visible = false;
+
+    // Clear all remaining soldiers
+    war.soldiers.forEach(s => {
+      spawnParticles(new THREE.Vector3(s.pos.x, 1.0, s.pos.z), 0xff4757, 14, 7);
+      scene.remove(s.mesh);
+    });
+    war.soldiers = [];
+
+    document.getElementById('wtask-cube').classList.add('done');
+    document.getElementById('wtask-cube').textContent = '✅ 2) Большой Куб Макана уничтожен!';
+    showToast('💥 БОЛЬШОЙ КУБ МАКАНА УНИЧТОЖЕН!', 3.0);
+
+    setTimeout(() => {
+      if (gameState === 'playing') triggerWin();
+    }, 1150);
+  }
+}
+
+function damagePlayer(amount, reason) {
+  if (gameState !== 'playing' || !war.active) return;
+  war.playerHP = Math.max(0, war.playerHP - amount);
+  sfxPlayerHit();
+  const fl = document.getElementById('damage-flash');
+  fl.style.opacity = '1';
+  setTimeout(() => { fl.style.opacity = '0'; }, 160);
+  if (war.playerHP <= 0) {
+    if (war.inDrone) {
+      war.inDrone = false;
+      document.getElementById('fpv-overlay').style.display = 'none';
+      document.getElementById('fpv-mobile-controls').style.display = 'none';
+      activeCam = playerCam;
+    }
+    triggerDeath(reason);
+  }
+}
+
+function renderAnalogStatic(distFactor) {
+  if (!fpvStaticCtx) return;
+  const w = 200, h = 120;
+  const img = fpvStaticCtx.createImageData(w, h);
+  const data = img.data;
+  const intensity = Math.min(255, Math.floor(110 + distFactor * 145));
+  for (let i = 0; i < data.length; i += 4) {
+    const v = Math.random() > 0.5 ? intensity : 12;
+    data[i] = v;
+    data[i + 1] = Math.min(255, v + 12);
+    data[i + 2] = v;
+    data[i + 3] = Math.floor(40 + Math.random() * (95 + distFactor * 110));
+  }
+  fpvStaticCtx.putImageData(img, 0, 0);
+  // Random horizontal VHS glitch lines
+  if (Math.random() < 0.35 + distFactor * 0.4) {
+    fpvStaticCtx.fillStyle = 'rgba(255,255,255,0.45)';
+    fpvStaticCtx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 5);
+  }
+}
+
+function updateWarMode(dt) {
+  if (war.noSignalTimer > 0) {
+    war.noSignalTimer -= dt;
+    if (war.noSignalTimer <= 0) {
+      document.getElementById('fpv-nosignal').style.display = 'none';
+    }
+  }
+
+  // Drone regeneration: 1 drone every 15 seconds!
+  if (war.declared && war.drones < war.maxDrones && !war.bossDead) {
+    war.droneRegenTimer -= dt;
+    if (war.droneRegenTimer <= 0) {
+      war.drones = Math.min(war.maxDrones, war.drones + 1);
+      war.droneRegenTimer = 15.0;
+      playTone(620, 0.14, 'sine', 0.2, 880);
+      showToast(`🛸 +1 FPV-дрон восстановлен! (${war.drones}/${war.maxDrones})`, 2.0);
+    }
+  } else if (war.drones >= war.maxDrones) {
+    war.droneRegenTimer = 15.0;
+  }
+
+  // Rifle shooting & recoil
+  if (rifleFireTimer > 0) rifleFireTimer -= dt;
+  if (rifleFireHeld && war.declared && !war.inDrone && !cctvActive && !war.bossDead) {
+    if (rifleFireTimer <= 0) {
+      fireRifleShot();
+      rifleFireTimer = 0.11;
+    }
+  }
+  if (rifleGroup) {
+    rifleRecoil = Math.max(0, rifleRecoil - dt * 8.5);
+    const bob = player.movedThisFrame ? Math.sin(performance.now() * 0.012) * 0.014 : 0;
+    rifleGroup.position.set(0.28 + bob * 0.6, -0.26 + Math.abs(bob), -0.52 + rifleRecoil * 0.065);
+    rifleGroup.rotation.x = rifleRecoil * 0.12;
+  }
+
+  // ---- FPV DRONE FLIGHT ----
+  if (war.inDrone) {
+    war.droneLife -= dt;
+    if (keys['ArrowLeft']) war.droneYaw += 2.3 * dt;
+    if (keys['ArrowRight']) war.droneYaw -= 2.3 * dt;
+
+    let fwdIn = 0.55; // Slight natural FPV forward cruise!
+    let strafeIn = 0;
+    let climbIn = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) fwdIn = 1.25;
+    if (keys['KeyS'] || keys['ArrowDown']) fwdIn = -0.35;
+    if (keys['KeyD']) strafeIn += 1;
+    if (keys['KeyA']) strafeIn -= 1;
+    if (keys['Space'] || droneUpHeld) climbIn += 1;
+    if (keys['KeyC'] || keys['ControlLeft'] || droneDownHeld) climbIn -= 1;
+
+    if (touchJoy.active && Math.hypot(touchJoy.dx, touchJoy.dy) > 0.12) {
+      fwdIn = 0.45 + touchJoy.dy * 0.95;
+      strafeIn += touchJoy.dx;
+    }
+
+    const fwdVec = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(war.dronePitch, war.droneYaw, 0, 'YXZ')).normalize();
+    const rightVec = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, war.droneYaw, 0, 'YXZ')).normalize();
+    const speed = 13.5;
+
+    war.dronePos.addScaledVector(fwdVec, fwdIn * speed * dt);
+    war.dronePos.addScaledVector(rightVec, strafeIn * 9.0 * dt);
+    war.dronePos.y += climbIn * 7.0 * dt;
+
+    // Slight banking roll for authentic FPV feel
+    const targetRoll = -strafeIn * 0.16;
+    war.droneRoll += (targetRoll - war.droneRoll) * Math.min(1, dt * 8);
+
+    // Keep inside outer arena horizontally & ceiling
+    war.dronePos.x = Math.max(-27.2, Math.min(27.2, war.dronePos.x));
+    war.dronePos.z = Math.max(-46.0, Math.min(25.2, war.dronePos.z));
+    war.dronePos.y = Math.min(18.0, war.dronePos.y);
+
+    droneCam.position.copy(war.dronePos);
+    droneCam.rotation.set(war.dronePitch, war.droneYaw, war.droneRoll, 'YXZ');
+    activeCam = droneCam;
+
+    // Analog OSD telemetry & noise
+    const distFromPlayer = war.dronePos.distanceTo(player.pos);
+    const distFactor = Math.min(1, distFromPlayer / 45);
+    renderAnalogStatic(distFactor);
+    document.getElementById('fpv-rssi').textContent = `RSSI: ${Math.round(-42 - distFactor * 52)} dBm`;
+    document.getElementById('fpv-alt').textContent = `ALT: ${war.dronePos.y.toFixed(1)}m`;
+    document.getElementById('fpv-bat').textContent = `BAT: ${(14.0 + (war.droneLife / 28) * 2.6).toFixed(1)}V`;
+    document.getElementById('fpv-drones-osd').textContent = `DRONES: ${war.drones}/${war.maxDrones}`;
+
+    // Impact detection: Boss Cube, Soldiers, Ground, or Timeout
+    let hit = false;
+    if (war.dronePos.y <= 0.45 || war.droneLife <= 0) hit = true;
+    if (!war.bossDead && war.dronePos.distanceTo(war.bossPos) < 4.4) hit = true;
+    for (const s of war.soldiers) {
+      if (Math.hypot(war.dronePos.x - s.pos.x, war.dronePos.z - s.pos.z) < 1.15 && war.dronePos.y < 2.2) {
+        hit = true; break;
+      }
+    }
+    if (hit) {
+      detonateDrone();
+    }
+  }
+
+  // ---- GIANT MACAN CUBE BOSS AI ----
+  if (war.declared && !war.bossDead) {
+    const t = performance.now() * 0.001;
+    // Hover & strafe aggressively across the yard, slowly pressing closer
+    const targetX = Math.sin(t * 0.55) * 11.5;
+    const targetZ = Math.max(-18, Math.min(6.5, player.pos.z - 12.5 + Math.cos(t * 0.4) * 5.0));
+    war.bossPos.x += (targetX - war.bossPos.x) * Math.min(1, dt * 0.9);
+    war.bossPos.z += (targetZ - war.bossPos.z) * Math.min(1, dt * 0.7);
+    war.bossPos.y = 3.55 + Math.sin(t * 2.2) * 0.45;
+
+    war.bossMesh.position.copy(war.bossPos);
+    war.bossMesh.lookAt(player.pos.x, war.bossPos.y, player.pos.z);
+
+    if (war.bossHitFlash > 0) {
+      war.bossHitFlash -= dt;
+      war.bossMesh.material.emissive.setHex(0x881111);
+    } else {
+      war.bossMesh.material.emissive.setHex(0x000000);
+    }
+
+    // Spawn soldiers periodically!
+    war.bossSpawnTimer -= dt;
+    if (war.bossSpawnTimer <= 0) {
+      spawnSoldierNearBoss();
+      if (war.soldiers.length < 4) spawnSoldierNearBoss();
+      war.bossSpawnTimer = 6.2;
+      showToast('🪖 Макан высадил подкрепление военных!', 1.8);
+    }
+
+    // Crush player if too close
+    if (Math.hypot(player.pos.x - war.bossPos.x, player.pos.z - war.bossPos.z) < 4.1) {
+      damagePlayer(35 * dt, 'Большой Куб Макана тебя раздавил! ☠️');
+    }
+  } else if (war.active && !war.declared) {
+    // Looming menacingly in the yard before war is declared
+    war.bossMesh.visible = true;
+    war.bossPos.set(0, 3.6 + Math.sin(performance.now() * 0.002) * 0.35, -3.5);
+    war.bossMesh.position.copy(war.bossPos);
+    war.bossMesh.rotation.y += dt * 0.45;
+  }
+
+  // ---- MACAN'S SOLDIERS AI ----
+  for (let i = war.soldiers.length - 1; i >= 0; i--) {
+    const s = war.soldiers[i];
+    const toP = new THREE.Vector3(player.pos.x - s.pos.x, 0, player.pos.z - s.pos.z);
+    const dist = toP.length();
+
+    if (dist > 0.1) {
+      s.mesh.rotation.y = Math.atan2(toP.x, toP.z);
+    }
+    if (dist > 5.8) {
+      toP.normalize();
+      const nx = s.pos.x + toP.x * s.speed * dt;
+      const nz = s.pos.z + toP.z * s.speed * dt;
+      const res = resolveMovement(nx, nz, 0.45);
+      s.pos.x = res.x;
+      s.pos.z = res.z;
+      s.walkPhase += dt * 9;
+      s.mesh.position.set(s.pos.x, Math.abs(Math.sin(s.walkPhase)) * 0.12, s.pos.z);
+    } else {
+      s.mesh.position.set(s.pos.x, 0, s.pos.z);
+    }
+
+    // Soldier shoots at player if in range (and not blocked by closed booth door)
+    s.shootTimer -= dt;
+    const blockedByBooth = isInsideBooth(player.pos) && booth.doorClosed && s.pos.z < 11.4;
+    if (s.shootTimer <= 0 && dist < 24 && !blockedByBooth && !war.bossDead) {
+      s.shootTimer = 1.65 + Math.random() * 1.1;
+      const bStart = new THREE.Vector3(s.pos.x, 1.3, s.pos.z);
+      const bDir = new THREE.Vector3().subVectors(player.pos, bStart).normalize();
+      // Slight inaccuracy so player can dodge!
+      bDir.x += (Math.random() - 0.5) * 0.13;
+      bDir.y += (Math.random() - 0.5) * 0.09;
+      bDir.z += (Math.random() - 0.5) * 0.13;
+      bDir.normalize();
+
+      const bm = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xff2e55 })
+      );
+      bm.position.copy(bStart);
+      scene.add(bm);
+      war.enemyBullets.push({ mesh: bm, pos: bStart, vel: bDir.multiplyScalar(22), life: 2.0 });
+      playTone(260, 0.06, 'square', 0.1, 110);
+    }
+
+    if (dist < 1.35 && !blockedByBooth) {
+      damagePlayer(22 * dt, 'Военные Макана тебя забили! 🪖☠️');
+    }
+  }
+
+  // ---- PLAYER BULLETS (with sub-stepping so fast bullets never skip through soldiers) ----
+  const steps = 3;
+  const subDt = dt / steps;
+  for (let i = war.bullets.length - 1; i >= 0; i--) {
+    const b = war.bullets[i];
+    b.life -= dt;
+    let remove = b.life <= 0;
+
+    for (let st = 0; st < steps && !remove; st++) {
+      b.pos.addScaledVector(b.vel, subDt);
+      if (b.pos.y <= 0.05) { remove = true; break; }
+
+      // Hit Boss Cube (6.4 size -> half 3.2)
+      if (!war.bossDead) {
+        if (Math.abs(b.pos.x - war.bossPos.x) < 3.45 &&
+            Math.abs(b.pos.y - war.bossPos.y) < 3.45 &&
+            Math.abs(b.pos.z - war.bossPos.z) < 3.45) {
+          spawnParticles(b.pos, 0xffaa00, 5, 4);
+          damageBoss(18);
+          remove = true;
+          break;
+        }
+      }
+
+      // Hit Soldiers
+      for (let j = war.soldiers.length - 1; j >= 0; j--) {
+        const s = war.soldiers[j];
+        if (Math.hypot(b.pos.x - s.pos.x, b.pos.z - s.pos.z) < 0.82 && b.pos.y >= 0 && b.pos.y <= 2.2) {
+          s.hp -= 24;
+          spawnParticles(b.pos, 0xff2e55, 6, 4);
+          remove = true;
+          if (s.hp <= 0) {
+            spawnParticles(new THREE.Vector3(s.pos.x, 1.0, s.pos.z), 0xff4757, 16, 6);
+            scene.remove(s.mesh);
+            war.soldiers.splice(j, 1);
+            war.soldiersKilled++;
+          }
+          break;
+        }
+      }
+    }
+
+    b.mesh.position.copy(b.pos);
+    if (remove) {
+      scene.remove(b.mesh);
+      war.bullets.splice(i, 1);
+    }
+  }
+
+  // ---- ENEMY BULLETS ----
+  for (let i = war.enemyBullets.length - 1; i >= 0; i--) {
+    const eb = war.enemyBullets[i];
+    eb.life -= dt;
+    eb.pos.addScaledVector(eb.vel, dt);
+    eb.mesh.position.copy(eb.pos);
+
+    let remove = eb.life <= 0 || eb.pos.y <= 0.05;
+    // Blocked by closed booth door
+    if (!remove && booth.doorClosed && Math.abs(eb.pos.z - 11.4) < 0.35 && Math.abs(eb.pos.x) < 2.6) {
+      remove = true;
+    }
+    // Hit player
+    if (!remove && eb.pos.distanceTo(player.pos) < 0.85) {
+      damagePlayer(9, 'Военные Макана тебя расстреляли! 🪖☠️');
+      remove = true;
+    }
+    if (remove) {
+      scene.remove(eb.mesh);
+      war.enemyBullets.splice(i, 1);
+    }
+  }
+
+  // ---- UPDATE WAR HUD ----
+  document.getElementById('val-hp').textContent = `${Math.ceil(war.playerHP)}%`;
+  document.getElementById('bar-hp').style.width = `${Math.max(0, war.playerHP)}%`;
+
+  const droneStr = war.drones < war.maxDrones
+    ? `${war.drones}/${war.maxDrones} (+${war.droneRegenTimer.toFixed(0)}с)`
+    : `${war.drones}/${war.maxDrones}`;
+  document.getElementById('val-drones').textContent = droneStr;
+  document.getElementById('bar-drones').style.width = `${(war.drones / war.maxDrones) * 100}%`;
+  document.getElementById('btn-drone-cnt').textContent = war.drones;
+  document.getElementById('m-drone-lbl').textContent = war.drones < war.maxDrones
+    ? `ДРОН ${war.drones}/3 (${Math.ceil(war.droneRegenTimer)}с)`
+    : `ДРОН ${war.drones}/3`;
+
+  document.getElementById('boss-hp-val').textContent = Math.ceil(war.bossHP);
+  document.getElementById('boss-hp-fill').style.width = `${(war.bossHP / war.bossMaxHP) * 100}%`;
+  document.getElementById('soldiers-cnt').textContent = war.soldiers.length;
+  document.getElementById('soldiers-killed').textContent = war.soldiersKilled;
+}
+
+// ================= BUTTON & MULTI-TOUCH BINDINGS =================
+function setupAllButtons() {
+  bindFastButton('btn-toggle-touch', toggleTouchMode);
+  bindFastButton('btn-fullscreen', toggleFullscreen);
+  bindFastButton('interact-prompt', doInteract);
+
+  // Desktop bar
+  bindFastButton('btn-shout', doShout);
+  bindFastButton('btn-crouch', toggleCrouch);
+  bindFastButton('btn-cctv', () => toggleCCTV());
+  bindFastButton('btn-door', toggleBoothDoor);
+  bindFastButton('btn-eat', eatSausage);
+  bindFastButton('btn-drink', drinkMilk);
+  bindFastButton('btn-poop', throwPoop);
+  bindFastButton('btn-throw', throwSpeaker);
+
+  // Mobile cluster (ALL multi-touch safe!)
+  bindFastButton('m-btn-cctv', () => toggleCCTV());
+  bindFastButton('m-btn-door', toggleBoothDoor);
+  bindFastButton('m-btn-eat', eatSausage);
+  bindFastButton('m-btn-drink', drinkMilk);
+  bindFastButton('m-btn-interact', doInteract);
+  bindFastButton('m-btn-shout', doShout);
+  bindFastButton('m-btn-crouch', toggleCrouch);
+  bindFastButton('m-btn-throw', throwSpeaker);
+  bindFastButton('m-btn-poop', throwPoop);
+
+  // Desktop Ears hold button
+  const btnEars = document.getElementById('btn-ears');
+  btnEars.addEventListener('mousedown', (e) => { e.stopPropagation(); setEarsInput(true); });
+  btnEars.addEventListener('mouseup', () => setEarsInput(false));
+  btnEars.addEventListener('mouseleave', () => setEarsInput(false));
+  btnEars.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); setEarsInput(true); }, { passive: false });
+  btnEars.addEventListener('touchend', () => setEarsInput(false));
+  btnEars.addEventListener('touchcancel', () => setEarsInput(false));
+
+  // Night 5 War Buttons
+  bindFastButton('m-btn-war-declare', () => { if (isNearWarButton()) declareWar(); else showToast('🔴 Подойди к красной кнопке в кабинете!', 2.0); });
+  bindFastButton('btn-war-drone', launchFPVDrone);
+  bindFastButton('m-btn-drone', launchFPVDrone);
+  bindFastButton('m-btn-war-crouch', toggleCrouch);
+  bindFastButton('m-btn-war-heal', () => {
+    if (!war.active) return;
+    if (isInsideBooth(player.pos)) {
+      war.playerHP = Math.min(war.maxPlayerHP, war.playerHP + 40);
+      sfxEat();
+      showToast('🌭 Поел в будке! (+40 HP)', 1.8);
+    } else {
+      showToast('🌭 Зайди в будку чтобы похилиться!', 1.8);
+    }
+  });
+  bindFastButton('m-btn-detonate', detonateDrone);
+
+  // Hold-to-fire buttons (PC & Mobile, multi-touch safe + instant shot on tap!)
+  let fireTouchId = null;
+  ['btn-war-fire', 'm-btn-fire'].forEach(fid => {
+    const fEl = document.getElementById(fid);
+    if (!fEl) return;
+    fEl.addEventListener('mousedown', (e) => { e.stopPropagation(); initAudioCtx(); startRifleFire(); });
+    fEl.addEventListener('mouseup', () => { rifleFireHeld = false; });
+    fEl.addEventListener('mouseleave', () => { rifleFireHeld = false; });
+    fEl.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      initAudioCtx();
+      fireTouchId = e.changedTouches[0].identifier;
+      startRifleFire();
+    }, { passive: false });
+    const endFireTouch = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === fireTouchId) {
+          fireTouchId = null;
+          rifleFireHeld = false;
+          break;
+        }
+      }
+    };
+    fEl.addEventListener('touchend', endFireTouch, { passive: true });
+    fEl.addEventListener('touchcancel', endFireTouch, { passive: true });
+  });
+
+  // FPV Mobile Climb / Dive buttons
+  const upB = document.getElementById('m-btn-drone-up');
+  const dnB = document.getElementById('m-btn-drone-down');
+  if (upB) {
+    upB.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); droneUpHeld = true; }, { passive: false });
+    upB.addEventListener('touchend', () => { droneUpHeld = false; });
+    upB.addEventListener('touchcancel', () => { droneUpHeld = false; });
+  }
+  if (dnB) {
+    dnB.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); droneDownHeld = true; }, { passive: false });
+    dnB.addEventListener('touchend', () => { droneDownHeld = false; });
+    dnB.addEventListener('touchcancel', () => { droneDownHeld = false; });
+  }
+}
+
+function setupTouchControls() {
+  const joyZone = document.getElementById('touch-joystick-zone');
+  const joyKnob = document.getElementById('joystick-knob');
+  const mEarsBtn = document.getElementById('m-btn-ears');
+
+  function updateJoyFromClient(clientX, clientY) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    touchJoy.dx = dx / maxR;
+    touchJoy.dy = -(dy / maxR);
+  }
+
+  function resetJoy() {
+    touchJoy.active = false;
+    touchJoy.id = null;
+    touchJoy.dx = 0;
+    touchJoy.dy = 0;
+    joyKnob.style.transform = 'translate(-50%, -50%)';
+  }
+
+  joyZone.addEventListener('touchstart', (e) => {
+    if (gameState !== 'playing' || cctvActive) return;
+    e.preventDefault();
+    e.stopPropagation();
+    initAudioCtx();
+    const t = e.changedTouches[0];
+    touchJoy.active = true;
+    touchJoy.id = t.identifier;
+    updateJoyFromClient(t.clientX, t.clientY);
+  }, { passive: false });
+
+  joyZone.addEventListener('touchmove', (e) => {
+    if (!touchJoy.active) return;
+    e.preventDefault();
+    e.stopPropagation();
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchJoy.id) {
+        updateJoyFromClient(t.clientX, t.clientY);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  const endJoy = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchJoy.id) { resetJoy(); break; }
+    }
+  };
+  joyZone.addEventListener('touchend', endJoy, { passive: true });
+  joyZone.addEventListener('touchcancel', endJoy, { passive: true });
+
+  let joyMouseDown = false;
+  joyZone.addEventListener('mousedown', (e) => {
+    if (gameState !== 'playing' || cctvActive) return;
+    e.stopPropagation();
+    joyMouseDown = true;
+    touchJoy.active = true;
+    updateJoyFromClient(e.clientX, e.clientY);
+  });
+  window.addEventListener('mousemove', (e) => { if (joyMouseDown) updateJoyFromClient(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { if (joyMouseDown) { joyMouseDown = false; resetJoy(); } });
+
+  // Mobile Ears Hold Button
+  let earTouchId = null;
+  mEarsBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    initAudioCtx();
+    earTouchId = e.changedTouches[0].identifier;
+    setEarsInput(true);
+  }, { passive: false });
+  const endEarTouch = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === earTouchId) { earTouchId = null; setEarsInput(false); break; }
+    }
+  };
+  mEarsBtn.addEventListener('touchend', endEarTouch, { passive: true });
+  mEarsBtn.addEventListener('touchcancel', endEarTouch, { passive: true });
+  mEarsBtn.addEventListener('mousedown', (e) => { e.stopPropagation(); setEarsInput(true); });
+  mEarsBtn.addEventListener('mouseup', () => setEarsInput(false));
+  mEarsBtn.addEventListener('mouseleave', () => setEarsInput(false));
+
+  // Touch-drag camera look anywhere on game canvas
+  const container = document.getElementById('game-container');
+  container.addEventListener('touchstart', (e) => {
+    if (gameState !== 'playing' || cctvActive) return;
+    initAudioCtx();
+    if (touchLook.active) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchJoy.id || t.identifier === earTouchId) continue;
+      touchLook.active = true;
+      touchLook.id = t.identifier;
+      touchLook.lastX = t.clientX;
+      touchLook.lastY = t.clientY;
+      break;
+    }
+  }, { passive: true });
+
+  container.addEventListener('touchmove', (e) => {
+    if (!touchLook.active || gameState !== 'playing' || cctvActive) return;
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchLook.id) {
+        const dx = t.clientX - touchLook.lastX;
+        const dy = t.clientY - touchLook.lastY;
+        touchLook.lastX = t.clientX;
+        touchLook.lastY = t.clientY;
+        const sens = 0.0052;
+        if (war.inDrone) {
+          war.droneYaw -= dx * sens;
+          war.dronePitch = Math.max(-1.05, Math.min(1.05, war.dronePitch - dy * sens));
+        } else {
+          player.yaw -= dx * sens;
+          player.pitch = Math.max(-1.25, Math.min(1.25, player.pitch - dy * sens));
+        }
+        break;
+      }
+    }
+  }, { passive: false });
+
+  const endLook = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchLook.id) { touchLook.active = false; touchLook.id = null; break; }
+    }
+  };
+  container.addEventListener('touchend', endLook, { passive: true });
+  container.addEventListener('touchcancel', endLook, { passive: true });
+}
+
+// ================= PARTICLES =================
+function spawnParticles(pos, color, count=22, speed=6) {
+  const geo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+  const mat = new THREE.MeshBasicMaterial({ color });
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(pos);
+    scene.add(m);
+    particles.push({
+      mesh: m,
+      vel: new THREE.Vector3(
+        (Math.random()-0.5)*speed,
+        Math.random()*speed*0.9 + 1.5,
+        (Math.random()-0.5)*speed
+      ),
+      life: 0.7 + Math.random()*0.6
+    });
+  }
+}
+
+// ================= GAME FLOW =================
+function selectNight(n) {
+  selectedNight = n;
+  document.querySelectorAll('.night-pill').forEach((el, idx) => {
+    el.classList.toggle('selected', idx + 1 === n);
+  });
+}
+
+function startGame() {
+  initAudioCtx();
+  [macanAudio, catsAudio].forEach(a => {
+    try {
+      const prevVol = a.volume;
+      a.volume = 0;
+      const p = a.play();
+      if (p && p.then) {
+        p.then(() => { a.pause(); a.currentTime = 0; a.volume = prevVol || 0.85; }).catch(() => {});
+      }
+    } catch (e) {}
+  });
+  currentNight = selectedNight;
+  resetNight();
+}
+
+function restartNight() { resetNight(); }
+
+function nextNight() {
+  if (currentNight < 5) {
+    currentNight++;
+    resetNight();
+  } else {
+    backToMenu();
+  }
+}
+
+function backToMenu() {
+  gameState = 'menu';
+  stopMacanTrack();
+  catsAudio.pause();
+  exitPointerLock();
+  toggleCCTV(false);
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('fpv-overlay').style.display = 'none';
+  document.getElementById('fpv-nosignal').style.display = 'none';
+  document.getElementById('fpv-mobile-controls').style.display = 'none';
+  war.inDrone = false; rifleFireHeld = false;
+  document.getElementById('crosshair').style.display = 'none';
+  document.getElementById('lock-hint').style.display = 'none';
+  document.getElementById('death-screen').style.display = 'none';
+  document.getElementById('win-screen').style.display = 'none';
+  document.getElementById('menu-screen').style.display = 'flex';
+}
+
+function syncCrouchUI() {
+  document.getElementById('btn-crouch').classList.toggle('active', player.crouching);
+  document.getElementById('m-btn-crouch').classList.toggle('active', player.crouching);
+  document.getElementById('btn-crouch-text').textContent = player.crouching ? '🧍 ВСТАТЬ' : '🧎 СЕСТЬ';
+  document.getElementById('m-crouch-ico').textContent = player.crouching ? '🧍' : '🧎';
+  document.getElementById('m-crouch-lbl').textContent = player.crouching ? 'ВСТАТЬ' : 'СЕСТЬ';
+}
+
+function syncHideUI() {
+  const hidden = player.hiddenAtParasha || player.hiddenAtPigs;
+  const vig = document.getElementById('hide-vignette');
+  const badge = document.getElementById('hide-badge');
+  vig.style.display = hidden ? 'block' : 'none';
+  if (player.hiddenAtPigs) badge.textContent = '🐷 ТЫ СПРЯТАЛСЯ У СВИНЕЙ';
+  else if (player.hiddenAtParasha) badge.textContent = '🚽 ТЫ СПРЯТАЛСЯ У ПАРАШИ';
+}
+
+function syncPoopAmmoUI() {
+  document.getElementById('poop-ammo-hud').textContent = `${player.poopAmmo}/5`;
+  document.getElementById('btn-poop-cnt').textContent = player.poopAmmo;
+  document.getElementById('m-poop-lbl').textContent = `ГОВНО (${player.poopAmmo})`;
+  const hasPoop = player.poopAmmo > 0;
+  document.getElementById('btn-poop').style.display = hasPoop ? 'flex' : 'none';
+  document.getElementById('m-btn-poop').style.display = hasPoop ? 'flex' : 'none';
+}
+
+function resetNight() {
+  gameState = 'playing';
+  stopMacanTrack();
+  catsAudio.pause(); catsAudio.currentTime = 0;
+
+  player.pos.set(0, 1.72, 14.0);
+  player.yaw = 0;
+  player.pitch = 0;
+  // CRITICAL FIX: Reset camera roll & up vector after Menu/Death lookAt()!
+  playerCam.up.set(0, 1, 0);
+  playerCam.position.copy(player.pos);
+  playerCam.rotation.set(0, 0, 0, 'YXZ');
+  activeCam = playerCam;
+  handleViewportResize();
+  player.crouching = false;
+  player.hunger = 100;
+  player.thirst = 100;
+  player.earHoldTime = 0;
+  player.earCooldown = 0;
+  player.earsCovered = false;
+  player.earsInputHeld = false;
+  player.shoutCooldown = 0;
+  player.holdingSpeaker = false;
+  player.poopAmmo = 0;
+  player.hiddenAtParasha = false;
+  player.hiddenAtPigs = false;
+
+  touchJoy.active = false; touchJoy.dx = 0; touchJoy.dy = 0;
+  touchLook.active = false;
+  const jk = document.getElementById('joystick-knob');
+  if (jk) jk.style.transform = 'translate(-50%, -50%)';
+
+  tasks.albumDone = false;
+  tasks.albumProgress = 0;
+  tasks.shameCount = 0;
+  tasks.shameTarget = 3;
+  tasks.cableCut = false;
+  tasks.pigsRescued = false;
+  tasks.catsPlayed = false;
+
+  poopGroup.visible = false;
+  cableIntactGroup.visible = true;
+  cableCutGroup.visible = false;
+  routerLedMesh.material.color.setHex(0x00ff66);
+  fallenPlayerGroup.visible = false;
+
+  // Reset pigpen, pigs, and 5 poop patties
+  pigpen.gateOpen = false;
+  pigpen.gateAngle = 0;
+  if (pigpen.gatePivot) pigpen.gatePivot.rotation.y = 0;
+  pigs.forEach(p => {
+    p.escaped = false;
+    p.escapePhase = 0;
+    p.group.visible = true;
+    p.group.position.set(p.homeX, 0.03, p.homeZ);
+  });
+  pigPoops.forEach(pp => {
+    pp.collected = false;
+    pp.mesh.visible = true;
+  });
+  thrownPoops.forEach(tp => scene.remove(tp.mesh));
+  thrownPoops = [];
+
+  booth.doorClosed = false;
+  booth.doorMesh.position.y = 3.7;
+  document.getElementById('door-label').textContent = 'ОТКР';
+  document.getElementById('door-label').style.color = '#2ed573';
+  document.getElementById('m-btn-door').classList.remove('active');
+
+  macan.pos.copy(macan.homePos);
+  macan.mesh.position.copy(macan.pos);
+  macan.mesh.rotation.set(0, 0, 0);
+  macan.state = 'stalking';
+  macan.baseSpeed = 1.65 + (currentNight - 1) * 0.28;
+  macan.spinTimer = 0;
+  macan.houseTimer = 0;
+  macan.houseCooldown = Math.max(10, 20 - currentNight * 2);
+  macan.fleeCooldown = 0;
+  macan.speakerRespawnTimer = 0;
+  macan.knockProgress = 0;
+
+  trackEvent.active = false;
+  trackEvent.elapsed = 0;
+  trackEvent.exposure = 0;
+  trackEvent.fromSpeaker = false;
+  trackEvent.nextRandomTimer = Math.max(12, 22 - currentNight * 2);
+
+  speaker.state = 'none';
+  speaker.mesh.visible = false;
+
+  toggleCCTV(false);
+  document.getElementById('menu-screen').style.display = 'none';
+  document.getElementById('death-screen').style.display = 'none';
+  document.getElementById('win-screen').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  document.getElementById('crosshair').style.display = 'block';
+  document.getElementById('lock-hint').style.display = touchMode ? 'none' : 'block';
+  document.getElementById('alert-banner').style.display = 'none';
+  document.getElementById('poop-bar-box').style.display = 'none';
+  document.getElementById('music-danger-box').style.display = 'none';
+  document.getElementById('held-item-box').style.display = 'none';
+  document.getElementById('btn-throw').style.display = 'none';
+  document.getElementById('m-btn-throw').style.display = 'none';
+  document.getElementById('ear-cover-overlay').style.display = 'none';
+  document.getElementById('night-label').textContent = `НОЧЬ ${currentNight}/5`;
+
+  // Reset Night 5 War Mode objects
+  war.soldiers.forEach(s => scene.remove(s.mesh)); war.soldiers = [];
+  war.bullets.forEach(b => scene.remove(b.mesh)); war.bullets = [];
+  war.enemyBullets.forEach(b => scene.remove(b.mesh)); war.enemyBullets = [];
+  war.inDrone = false;
+  war.noSignalTimer = 0;
+  war.declared = false;
+  war.bossDead = false;
+  war.playerHP = 100;
+  war.drones = 3;
+  war.droneRegenTimer = 15.0;
+  war.bossHP = war.bossMaxHP;
+  war.bossSpawnTimer = 2.5;
+  war.soldiersKilled = 0;
+  rifleFireHeld = false;
+  droneUpHeld = false;
+  droneDownHeld = false;
+
+  war.active = (currentNight === 5);
+
+  document.getElementById('fpv-overlay').style.display = 'none';
+  document.getElementById('fpv-nosignal').style.display = 'none';
+  document.getElementById('fpv-mobile-controls').style.display = 'none';
+  document.getElementById('boss-hp-box').style.display = 'none';
+
+  // Toggle UI between Nights 1-4 and Night 5 War Mode
+  document.getElementById('normal-tasks').style.display = war.active ? 'none' : 'block';
+  document.getElementById('war-tasks').style.display = war.active ? 'block' : 'none';
+  document.getElementById('normal-stats').style.display = war.active ? 'none' : 'block';
+  document.getElementById('war-stats').style.display = war.active ? 'block' : 'none';
+
+  // Desktop bottom buttons toggle
+  ['btn-shout', 'btn-ears'].forEach(id => {
+    document.getElementById(id).style.display = war.active ? 'none' : 'flex';
+  });
+  document.getElementById('btn-war-fire').style.display = war.active ? 'flex' : 'none';
+  document.getElementById('btn-war-drone').style.display = war.active ? 'flex' : 'none';
+
+  // Mobile right clusters toggle
+  document.getElementById('mobile-actions').style.display = war.active ? 'none' : 'grid';
+  document.getElementById('mobile-war-actions').style.display = war.active ? 'grid' : 'none';
+
+  if (war.active) {
+    macan.mesh.visible = false;
+    war.bossMesh.visible = true;
+    if (war.buttonGroup) war.buttonGroup.visible = true;
+    if (war.buttonCap) {
+      war.buttonCap.position.y = 1.20;
+      war.buttonCap.material.color.setHex(0xff1122);
+      war.buttonCap.material.emissive.setHex(0xcc0011);
+      war.buttonCap.material.emissiveIntensity = 0.9;
+    }
+    if (war.buttonLight) war.buttonLight.intensity = 2.2;
+    if (war.buttonSignMat) {
+      war.buttonSignMat.map = makeSignTexture(['🔴 КРАСНАЯ КНОПКА', 'ОБЪЯВИТЬ ВОЙНУ [E]'], '#2b0408', '#ffd166', '#ff1e42', 36);
+      war.buttonSignMat.needsUpdate = true;
+    }
+    const mDecl = document.getElementById('m-btn-war-declare');
+    if (mDecl) mDecl.style.display = 'flex';
+    if (rifleGroup) rifleGroup.visible = false;
+    document.getElementById('wtask-declare').classList.remove('done');
+    document.getElementById('wtask-declare').textContent = '⬜ 1) Нажми красную кнопку в кабинете';
+    document.getElementById('wtask-cube').classList.remove('done');
+    document.getElementById('wtask-cube').textContent = '⬜ 2) Уничтожить Большой Куб Макана';
+    document.getElementById('night-label').textContent = 'НОЧЬ 5 — ВОЙНА ⚔️';
+    document.getElementById('lock-hint').textContent = '🔴 Нажми красную кнопку в кабинете [E] • ЛКМ — автомат • G / ПКМ — FPV-дрон (3 шт, 15с)';
+    syncCrouchUI();
+    syncHideUI();
+    showToast('🔴 НОЧЬ 5: Нажми КРАСНУЮ КНОПКУ справа в кабинете, чтобы объявить войну Макану!', 4.8);
+    if (!touchMode) requestPointerLock();
+  } else {
+    macan.mesh.visible = true;
+    war.bossMesh.visible = false;
+    if (war.buttonGroup) war.buttonGroup.visible = false;
+    const mDecl = document.getElementById('m-btn-war-declare');
+    if (mDecl) mDecl.style.display = 'none';
+    document.getElementById('interact-prompt').classList.remove('war-red-prompt');
+    if (rifleGroup) rifleGroup.visible = false;
+    document.getElementById('lock-hint').textContent = 'Кликни по экрану для обзора мышью • C/Space — сесть/встать • X/ПКМ — кинуть говно';
+    syncCrouchUI();
+    syncHideUI();
+    syncPoopAmmoUI();
+    updateTasksUI();
+    showToast(`🌙 НОЧЬ ${currentNight}: Выполни все 4 задания! Свиньи на заднем дворе!`, 4.0);
+    if (!touchMode) requestPointerLock();
+  }
+}
+
+function triggerDeath(reason) {
+  if (gameState !== 'playing') return;
+  gameState = 'dead';
+  stopMacanTrack();
+  sfxDeath();
+  toggleCCTV(false);
+  exitPointerLock();
+
+  const dirToPlayer = new THREE.Vector3().subVectors(player.pos, macan.pos);
+  dirToPlayer.y = 0;
+  if (dirToPlayer.lengthSq() < 0.01) dirToPlayer.set(1, 0, 1);
+  dirToPlayer.normalize();
+
+  if (player.pos.distanceTo(macan.pos) > 3.8) {
+    macan.pos.set(player.pos.x - dirToPlayer.x * 2.1, 1.35, player.pos.z - dirToPlayer.z * 2.1);
+    macan.mesh.position.copy(macan.pos);
+  }
+  fallenPlayerGroup.position.set(player.pos.x, 0.24, player.pos.z);
+  fallenPlayerGroup.rotation.set(-Math.PI / 2, 0, Math.atan2(dirToPlayer.x, dirToPlayer.z) + 0.6);
+  fallenPlayerGroup.visible = true;
+  deathCamAngle = Math.atan2(dirToPlayer.x, dirToPlayer.z) + 0.7;
+
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('crosshair').style.display = 'none';
+  document.getElementById('lock-hint').style.display = 'none';
+  document.getElementById('ear-cover-overlay').style.display = 'none';
+  document.getElementById('hide-vignette').style.display = 'none';
+  document.getElementById('fpv-overlay').style.display = 'none';
+  document.getElementById('fpv-nosignal').style.display = 'none';
+  document.getElementById('fpv-mobile-controls').style.display = 'none';
+  war.inDrone = false; rifleFireHeld = false;
+  if (rifleGroup) rifleGroup.visible = false;
+  document.getElementById('death-reason').textContent = reason;
+  document.getElementById('death-screen').style.display = 'flex';
+}
+
+function triggerWin() {
+  if (gameState !== 'playing') return;
+  gameState = 'win';
+  stopMacanTrack();
+  toggleCCTV(false);
+  exitPointerLock();
+
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('crosshair').style.display = 'none';
+  document.getElementById('lock-hint').style.display = 'none';
+  document.getElementById('ear-cover-overlay').style.display = 'none';
+  document.getElementById('hide-vignette').style.display = 'none';
+
+  const winTitle = document.getElementById('win-title');
+  const winSub = document.getElementById('win-sub');
+  const btnNext = document.getElementById('btn-next-night');
+
+  document.getElementById('fpv-overlay').style.display = 'none';
+  document.getElementById('fpv-nosignal').style.display = 'none';
+  document.getElementById('fpv-mobile-controls').style.display = 'none';
+  war.inDrone = false; rifleFireHeld = false;
+  if (rifleGroup) rifleGroup.visible = false;
+
+  if (currentNight >= 5) {
+    winTitle.textContent = 'ты убил макана больше не будет говно треков ура';
+    winSub.textContent = '🏆 Большой Куб Макана и его военные уничтожены! Оператор дронов krutoi9898 спас мир от говно-треков!';
+    btnNext.style.display = 'none';
+  } else {
+    winTitle.textContent = `НОЧЬ ${currentNight} ПРОЙДЕНА! ☝️🔥`;
+    winSub.textContent = 'Альбом обделан, Макан опозорен 3 раза, кабель отрезан, свиньи сбежали на волю!';
+    btnNext.style.display = 'inline-block';
+  }
+  document.getElementById('win-screen').style.display = 'flex';
+}
+
+// ================= ZONE HELPERS =================
+function isInsideBooth(pos) {
+  return pos.x > booth.bounds.minX && pos.x < booth.bounds.maxX &&
+         pos.z > booth.bounds.minZ && pos.z < booth.bounds.maxZ;
+}
+function isInsideHouse(pos) {
+  return pos.x > house.bounds.minX && pos.x < house.bounds.maxX &&
+         pos.z > house.bounds.minZ && pos.z < house.bounds.maxZ;
+}
+function isNearParasha(pos) {
+  return pos.x > 6.3 && pos.x < 11.8 && pos.z < -20.5 && pos.z > -25.9;
+}
+function isInsidePigpen(pos) {
+  return pos.x > pigpen.bounds.minX + 0.2 && pos.x < pigpen.bounds.maxX - 0.2 &&
+         pos.z > pigpen.bounds.minZ + 0.2 && pos.z < pigpen.bounds.maxZ - 0.2;
+}
+function isNearPigGate(pos) {
+  return Math.hypot(pos.x - pigpen.gatePos.x, pos.z - pigpen.gatePos.z) < 3.1;
+}
+
+function showToast(msg, dur=2.6) {
+  const el = document.getElementById('toast-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  toastTimer = dur;
+}
+
+function updateTasksUI() {
+  const elA = document.getElementById('task-album');
+  const elS = document.getElementById('task-shame');
+  const elC = document.getElementById('task-cable');
+  const elP = document.getElementById('task-pigs');
+
+  elA.classList.toggle('done', tasks.albumDone);
+  elA.textContent = (tasks.albumDone ? '✅' : '⬜') + ' 1) Насрать на «MACAN — I AM 2»';
+
+  const shameDone = tasks.shameCount >= tasks.shameTarget;
+  elS.classList.toggle('done', shameDone);
+  elS.innerHTML = `${shameDone ? '✅' : '⬜'} 2) Опозорить Макана (<span id="shame-count">${Math.min(tasks.shameCount, tasks.shameTarget)}</span>/${tasks.shameTarget})`;
+
+  elC.classList.toggle('done', tasks.cableCut);
+  elC.textContent = (tasks.cableCut ? '✅' : '⬜') + ' 3) Отрезать кабель интернета';
+
+  elP.classList.toggle('done', tasks.pigsRescued);
+  elP.textContent = (tasks.pigsRescued ? '✅' : '⬜') + ' 4) Спасти свиней (открыть ворота)';
+
+  if (tasks.albumDone && shameDone && tasks.cableCut && tasks.pigsRescued) {
+    setTimeout(triggerWin, 900);
+  }
+}
+
+// ================= ACTIONS =================
+function doShout() {
+  if (gameState !== 'playing') return;
+  if (player.shoutCooldown > 0) {
+    showToast(`🗣️ ГОЛОС СОРВАН! Жди ${player.shoutCooldown.toFixed(1)}с ☝️`, 1.4);
+    return;
+  }
+  player.shoutCooldown = 5.0;
+  sfxShout();
+
+  const splash = document.getElementById('shout-splash');
+  splash.classList.add('show');
+  setTimeout(() => splash.classList.remove('show'), 750);
+
+  const dist = player.pos.distanceTo(macan.pos);
+  if (macan.state === 'spinning_booth') {
+    showToast('🔊 Он не слышит из-за колонки! Хватай колонку или кидай лепёху говна!', 2.6);
+  } else if (dist < 22 && macan.state !== 'fleeing' && macan.state !== 'knocked_back') {
+    humiliateMacan('😭 МАКАН ОПОЗОРЕН И УБЕЖАЛ НАХУЙ ОБРАТНО К СЕБЕ!');
+  } else {
+    showToast('🗣️ Ты заорал «ХУЕСОС!», но Макан слишком далеко!', 1.8);
+  }
+}
+
+function humiliateMacan(msg) {
+  macan.state = 'fleeing';
+  macan.fleeCooldown = 4.0;
+  tasks.shameCount++;
+  updateTasksUI();
+  showToast(`${msg} (${Math.min(tasks.shameCount, tasks.shameTarget)}/${tasks.shameTarget})`, 3.2);
+}
+
+function knockMacanToBase() {
+  // Dramatic physical knockback flying all the way back to his base!
+  if (macan.state === 'spinning_booth') {
+    stopMacanTrack();
+    speaker.state = 'none';
+    speaker.mesh.visible = false;
+  }
+  macan.state = 'knocked_back';
+  macan.knockStart.copy(macan.pos);
+  macan.knockProgress = 0;
+  macan.fleeCooldown = 4.5;
+  document.getElementById('alert-banner').style.display = 'none';
+  showToast('💩 ПРЯМО В ЕБАЛО ЛЕПЁХОЙ! МАКАНА ОТКИНУЛО НАЗАД НА БАЗУ!', 3.4);
+}
+
+function setEarsInput(held) {
+  player.earsInputHeld = held;
+}
+
+function startMacanTrack(fromSpeaker=false) {
+  trackEvent.active = true;
+  trackEvent.elapsed = 0;
+  trackEvent.fromSpeaker = fromSpeaker;
+  try {
+    macanAudio.currentTime = 0;
+    macanAudio.volume = player.earsCovered ? 0.0 : 0.85;
+    macanAudio.play().catch(() => {});
+  } catch (e) {}
+  document.getElementById('music-danger-box').style.display = 'block';
+  if (!fromSpeaker) {
+    showToast('🎵 ИЗ НИОТКУДА ЗАИГРАЛ ТРЕК МАКАНА! ЗАКРЫВАЙ УШИ!', 3.0);
+  }
+}
+
+function stopMacanTrack() {
+  trackEvent.active = false;
+  trackEvent.fromSpeaker = false;
+  try { macanAudio.pause(); macanAudio.currentTime = 0; } catch (e) {}
+  document.getElementById('music-danger-box').style.display = 'none';
+}
+
+function toggleBoothDoor() {
+  if (gameState !== 'playing') return;
+  const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - 11.4);
+  if (!isInsideBooth(player.pos) && distToDoor > 4.2) {
+    showToast('🚪 Подойди к будке, чтобы закрыть/открыть дверь!', 1.8);
+    return;
+  }
+  booth.doorClosed = !booth.doorClosed;
+  sfxDoor();
+  document.getElementById('door-label').textContent = booth.doorClosed ? 'ЗАКР' : 'ОТКР';
+  document.getElementById('door-label').style.color = booth.doorClosed ? '#ff4757' : '#2ed573';
+  document.getElementById('m-btn-door').classList.toggle('active', booth.doorClosed);
+}
+
+function eatSausage() {
+  if (gameState !== 'playing') return;
+  if (!isInsideBooth(player.pos)) {
+    showToast('🌭 Халяль колбаса лежит в будке на столе!', 2.0);
+    return;
+  }
+  player.hunger = Math.min(100, player.hunger + 42);
+  sfxEat();
+  showToast('🌭 Пожрал халяль колбасы! (+42%)', 1.8);
+}
+
+function drinkMilk() {
+  if (gameState !== 'playing') return;
+  if (!isInsideBooth(player.pos)) {
+    showToast('🥛 Молоко фембоев стоит в будке на столе!', 2.0);
+    return;
+  }
+  player.thirst = Math.min(100, player.thirst + 45);
+  sfxDrink();
+  showToast('🥛 Выпил молоко фембоев! (+45%)', 1.8);
+}
+
+// FIXED CROUCH TOGGLE — cleanly stands up every single time!
+function toggleCrouch() {
+  if (gameState !== 'playing') return;
+  player.crouching = !player.crouching;
+  if (!player.crouching) {
+    // Always cleanly unhide when standing up!
+    player.hiddenAtParasha = false;
+    player.hiddenAtPigs = false;
+    syncHideUI();
+  } else {
+    // If crouching in pigpen after pigs escaped, remind player they can't hide
+    if (isInsidePigpen(player.pos) && tasks.pigsRescued) {
+      showToast('🐷 Свиньи сбежали! Здесь больше нельзя спрятаться!', 2.2);
+    }
+  }
+  syncCrouchUI();
+}
+
+function standUpIfCrouching() {
+  if (gameState !== 'playing' || !player.crouching) return;
+  player.crouching = false;
+  player.hiddenAtParasha = false;
+  player.hiddenAtPigs = false;
+  syncCrouchUI();
+  syncHideUI();
+}
+
+function toggleCCTV(forceState=null) {
+  if (gameState !== 'playing' && forceState !== false) return;
+  cctvActive = forceState !== null ? forceState : !cctvActive;
+  document.getElementById('cctv-overlay').style.display = cctvActive ? 'block' : 'none';
+  document.getElementById('btn-cctv').classList.toggle('active', cctvActive);
+  document.getElementById('m-btn-cctv').classList.toggle('active', cctvActive);
+  document.getElementById('crosshair').style.display = (cctvActive || gameState !== 'playing') ? 'none' : 'block';
+  if (cctvActive) {
+    exitPointerLock();
+    switchCamera(currentCamIndex);
+  } else {
+    activeCam = playerCam;
+  }
+}
+
+function switchCamera(idx) {
+  currentCamIndex = idx;
+  if (!cctvCameras[idx]) return;
+  if (cctvActive) activeCam = cctvCameras[idx].cam;
+  document.getElementById('cctv-cam-name').textContent = cctvCameras[idx].name;
+  document.querySelectorAll('#cctv-controls .cam-btn').forEach((b, i) => {
+    if (i < cctvCameras.length) b.classList.toggle('active', i === idx);
+  });
+}
+
+function grabSpeaker() {
+  if (speaker.state !== 'ground_playing') return;
+  speaker.state = 'held';
+  player.holdingSpeaker = true;
+  document.getElementById('held-item-box').style.display = 'block';
+  document.getElementById('btn-throw').style.display = 'flex';
+  document.getElementById('m-btn-throw').style.display = 'flex';
+  showToast('🔊 КОЛОНКА В РУКАХ! Наведись на Макана и кинь!', 2.5);
+}
+
+function throwSpeaker() {
+  if (!player.holdingSpeaker || speaker.state !== 'held') return;
+  player.holdingSpeaker = false;
+  speaker.state = 'thrown';
+  document.getElementById('held-item-box').style.display = 'none';
+  document.getElementById('btn-throw').style.display = 'none';
+  document.getElementById('m-btn-throw').style.display = 'none';
+
+  const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ')).normalize();
+  speaker.pos.copy(player.pos).addScaledVector(forward, 1.1);
+  speaker.pos.y -= 0.15;
+  speaker.vel.copy(forward).multiplyScalar(17.5);
+  speaker.vel.y += 4.2;
+  speaker.spinVel.set(8, 11, 6);
+  playTone(320, 0.18, 'sine', 0.2, 120);
+}
+
+// Throw a pig poop patty at Macan!
+function throwPoop() {
+  if (gameState !== 'playing' || cctvActive) return;
+  if (player.poopAmmo <= 0) {
+    showToast('💩 Нет лепёх говна! Подбери их у свиней на заднем дворе (5 шт)!', 2.2);
+    return;
+  }
+  player.poopAmmo--;
+  syncPoopAmmoUI();
+
+  const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ')).normalize();
+  const mesh = createPoopPattyMesh(0.85);
+  const startPos = player.pos.clone().addScaledVector(forward, 1.0);
+  startPos.y -= 0.15;
+  mesh.position.copy(startPos);
+  scene.add(mesh);
+
+  const vel = forward.clone().multiplyScalar(21.0);
+  vel.y += 3.8;
+  thrownPoops.push({
+    mesh,
+    pos: startPos,
+    vel,
+    spin: new THREE.Vector3(9, 12, 7),
+    life: 5.0
+  });
+  sfxSquish();
+}
+
+function openPigGate() {
+  if (pigpen.gateOpen) return;
+  pigpen.gateOpen = true;
+  tasks.pigsRescued = true;
+  // Cannot hide in pigpen anymore once pigs escape!
+  if (player.hiddenAtPigs) {
+    player.hiddenAtPigs = false;
+    syncHideUI();
+  }
+  sfxDoor();
+  sfxOink();
+  setTimeout(sfxOink, 260);
+  pigs.forEach(p => { p.escaped = true; p.escapePhase = 0; });
+  updateTasksUI();
+  showToast('🐷 ВОРОТА ОТКРЫТЫ! Свиньи сбежали на волю! Теперь в свинарнике нельзя спрятаться!', 4.2);
+}
+
+function findNearestPoopPatty(maxDist=3.0) {
+  let best = null, bestD = maxDist;
+  for (const pp of pigPoops) {
+    if (pp.collected) continue;
+    const d = Math.hypot(player.pos.x - pp.pos.x, player.pos.z - pp.pos.z);
+    if (d < bestD) { best = pp; bestD = d; }
+  }
+  return best;
+}
+
+function isNearWarButton() {
+  return war.active && !war.declared && (isInsideBooth(player.pos) || Math.hypot(player.pos.x - war.buttonPos.x, player.pos.z - war.buttonPos.z) < 3.6);
+}
+
+function doInteract() {
+  if (gameState !== 'playing') return;
+  if (cctvActive) { toggleCCTV(false); return; }
+
+  // 0. Night 5 Red War Button in the booth ("кабинет")
+  if (war.active && !war.declared) {
+    if (isNearWarButton()) {
+      declareWar();
+    } else {
+      showToast('🔴 Вернись в кабинет и нажми красную кнопку!', 2.2);
+    }
+    return;
+  }
+
+  // 1. Grab speaker
+  if (speaker.state === 'ground_playing' && player.pos.distanceTo(speaker.pos) < 4.3) {
+    grabSpeaker();
+    return;
+  }
+
+  // 2. Pick up poop patty in pigpen (5 patties total)
+  const nearPatty = findNearestPoopPatty(2.8);
+  if (nearPatty) {
+    nearPatty.collected = true;
+    nearPatty.mesh.visible = false;
+    player.poopAmmo++;
+    syncPoopAmmoUI();
+    sfxSquish();
+    spawnParticles(nearPatty.pos, 0x6b3b14, 10, 3);
+    showToast(`💩 Подобрал лепёху говна! (${player.poopAmmo}/5) — кидай в Макана!`, 2.4);
+    return;
+  }
+
+  // 3. Open Pigpen Gate to rescue pigs
+  if (!pigpen.gateOpen && isNearPigGate(player.pos)) {
+    openPigGate();
+    return;
+  }
+
+  // 4. Cut internet cable
+  if (!tasks.cableCut && player.pos.distanceTo(new THREE.Vector3(11.1, 1.5, -12)) < 3.4) {
+    tasks.cableCut = true;
+    cableIntactGroup.visible = false;
+    cableCutGroup.visible = true;
+    routerLedMesh.material.color.setHex(0xff1e1e);
+    spawnParticles(new THREE.Vector3(11.1, 1.3, -12), 0x00f2fe, 28, 5);
+    sfxSnip();
+    updateTasksUI();
+    showToast('✂️ КАБЕЛЬ ИНТЕРНЕТА ОТРЕЗАН! У Макана пропал Wi-Fi!', 3.2);
+    return;
+  }
+
+  // 5. Hide / unhide at Parasha
+  if (isNearParasha(player.pos)) {
+    player.hiddenAtParasha = !player.hiddenAtParasha;
+    player.crouching = player.hiddenAtParasha;
+    syncCrouchUI();
+    syncHideUI();
+    showToast(player.hiddenAtParasha ? '🚽 Ты спрятался у параши! Сиди тихо...' : 'Вылез из-за параши.', 2.0);
+    return;
+  }
+
+  // 6. Hide / unhide in Pigpen (ONLY while pigs haven't escaped!)
+  if (isInsidePigpen(player.pos)) {
+    if (tasks.pigsRescued) {
+      showToast('🐷 Свиньи уже сбежали! Здесь больше нельзя спрятаться!', 2.4);
+      return;
+    }
+    player.hiddenAtPigs = !player.hiddenAtPigs;
+    player.crouching = player.hiddenAtPigs;
+    if (player.hiddenAtPigs) sfxOink();
+    syncCrouchUI();
+    syncHideUI();
+    showToast(player.hiddenAtPigs ? '🐷 Ты спрятался среди свиней! Макан тебя не найдёт!' : 'Вылез из свинарника.', 2.2);
+    return;
+  }
+
+  // 7. Booth sausage / milk / door
+  if (player.pos.distanceTo(new THREE.Vector3(-1.85, 1.0, 15.55)) < 2.2) { eatSausage(); return; }
+  if (player.pos.distanceTo(new THREE.Vector3(-1.0, 1.1, 15.55)) < 2.2) { drinkMilk(); return; }
+  if (Math.hypot(player.pos.x, player.pos.z - 11.4) < 3.2) { toggleBoothDoor(); return; }
+}
+
+// ================= POINTER LOCK & DESKTOP INPUT =================
+function requestPointerLock() {
+  if (touchMode) return;
+  if (renderer && renderer.domElement && renderer.domElement.requestPointerLock) {
+    try { renderer.domElement.requestPointerLock(); } catch (e) {}
+  }
+}
+function exitPointerLock() {
+  if (document.pointerLockElement && document.exitPointerLock) {
+    try { document.exitPointerLock(); } catch (e) {}
+  }
+}
+
+document.addEventListener('pointerlockchange', () => {
+  isPointerLocked = document.pointerLockElement === renderer.domElement;
+});
+
+window.addEventListener('contextmenu', (e) => {
+  if (gameState === 'playing') e.preventDefault();
+});
+
+window.addEventListener('mousedown', (e) => {
+  if (gameState !== 'playing' || cctvActive) return;
+  if (e.target.closest('#bottom-bar') || e.target.closest('#cctv-controls') ||
+      e.target.closest('#mobile-controls') || e.target.closest('.mini-hdr-btns') ||
+      e.target.closest('#interact-prompt')) return;
+  initAudioCtx();
+  if (e.button === 2) {
+    if (war.active && war.declared) {
+      launchFPVDrone();
+      return;
+    }
+    if (player.poopAmmo > 0) throwPoop();
+    return;
+  }
+  if (e.button === 0) {
+    if (war.active && !war.declared && isNearWarButton() && isPointerLocked) {
+      // Check if looking roughly toward the red button
+      const toBtn = new THREE.Vector3().subVectors(war.buttonPos, player.pos).normalize();
+      const lookDir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ')).normalize();
+      if (toBtn.dot(lookDir) > 0.72) {
+        declareWar();
+        return;
+      }
+    }
+    if (war.active && war.declared) {
+      if (war.inDrone) {
+        detonateDrone();
+        return;
+      }
+      if (!isPointerLocked && !touchMode) {
+        requestPointerLock();
+      }
+      startRifleFire();
+      return;
+    }
+    if (player.holdingSpeaker && isPointerLocked) {
+      throwSpeaker();
+      return;
+    }
+    if (!isPointerLocked) {
+      if (!touchMode) requestPointerLock();
+      isMouseDragging = true;
+      lastMouseX = e.clientX; lastMouseY = e.clientY;
+    }
+  }
+});
+
+window.addEventListener('mouseup', () => { isMouseDragging = false; rifleFireHeld = false; });
+
+window.addEventListener('mousemove', (e) => {
+  if (gameState !== 'playing' || cctvActive) return;
+  if (isPointerLocked) {
+    if (war.inDrone) {
+      war.droneYaw -= e.movementX * 0.0025;
+      war.dronePitch = Math.max(-1.05, Math.min(1.05, war.dronePitch - e.movementY * 0.0025));
+    } else {
+      player.yaw -= e.movementX * 0.0023;
+      player.pitch = Math.max(-1.25, Math.min(1.25, player.pitch - e.movementY * 0.0023));
+    }
+  } else if (isMouseDragging) {
+    const dx = e.clientX - lastMouseX;
+    const dy = e.clientY - lastMouseY;
+    lastMouseX = e.clientX; lastMouseY = e.clientY;
+    if (war.inDrone) {
+      war.droneYaw -= dx * 0.004;
+      war.dronePitch = Math.max(-1.05, Math.min(1.05, war.dronePitch - dy * 0.004));
+    } else {
+      player.yaw -= dx * 0.004;
+      player.pitch = Math.max(-1.25, Math.min(1.25, player.pitch - dy * 0.004));
+    }
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  const code = e.code;
+  keys[code] = true;
+  if (gameState !== 'playing') return;
+  if (e.repeat) return; // Prevents key-repeat bug when crouching/toggling!
+
+  if (war.active) {
+    if (code === 'KeyE' && !war.declared) { doInteract(); return; }
+    if (code === 'KeyG' || code === 'KeyQ') { launchFPVDrone(); return; }
+    if (war.inDrone && (code === 'KeyF' || code === 'KeyE' || code === 'Enter')) { detonateDrone(); return; }
+    if (code === 'KeyF' && !war.inDrone && war.declared) { startRifleFire(); return; }
+    if (code === 'Space') { e.preventDefault(); if (!war.inDrone) standUpIfCrouching(); return; }
+    if (code === 'KeyC' || code === 'ControlLeft') { if (!war.inDrone) toggleCrouch(); return; }
+    if (code === 'KeyR' && !war.inDrone) { toggleBoothDoor(); return; }
+    if ((code === 'Digit1' || code === 'Digit2') && !war.inDrone) {
+      if (isInsideBooth(player.pos)) {
+        war.playerHP = Math.min(war.maxPlayerHP, war.playerHP + 40);
+        sfxEat(); showToast('🌭 Поел в будке! (+40 HP)', 1.8);
+      } else {
+        showToast('🌭 Зайди в будку чтобы похилиться!', 1.8);
+      }
+      return;
+    }
+    if (code === 'KeyV' || code === 'Tab') { e.preventDefault(); if (!war.inDrone) toggleCCTV(); return; }
+    return;
+  }
+  if (code === 'KeyQ') setEarsInput(true);
+  if (code === 'KeyF') doShout();
+  if (code === 'KeyE') doInteract();
+  if (code === 'KeyC' || code === 'ControlLeft') toggleCrouch();
+  if (code === 'Space') { e.preventDefault(); standUpIfCrouching(); }
+  if (code === 'KeyR') toggleBoothDoor();
+  if (code === 'KeyX') throwPoop();
+  if (code === 'KeyG') {
+    if (player.holdingSpeaker) throwSpeaker();
+    else if (player.poopAmmo > 0) throwPoop();
+  }
+  if (code === 'KeyV' || code === 'Tab') { e.preventDefault(); toggleCCTV(); }
+
+  if (cctvActive) {
+    if (code === 'Digit1') switchCamera(0);
+    if (code === 'Digit2') switchCamera(1);
+    if (code === 'Digit3') switchCamera(2);
+    if (code === 'Digit4') switchCamera(3);
+    if (code === 'Digit5') switchCamera(4);
+  } else {
+    if (code === 'Digit1') eatSausage();
+    if (code === 'Digit2') drinkMilk();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+  if (e.code === 'KeyQ') setEarsInput(false);
+  if (e.code === 'KeyF' && war.active) rifleFireHeld = false;
+});
+window.addEventListener('blur', () => { rifleFireHeld = false; isMouseDragging = false; });
+
+// ================= COLLISION =================
+function resolveMovement(newX, newZ, radius=0.42) {
+  let x = newX, z = newZ;
+  for (const c of colliders) {
+    if (c.isBoothDoor && !booth.doorClosed) continue;
+    if (c.isPigGate && pigpen.gateOpen) continue;
+    const closestX = Math.max(c.minX, Math.min(x, c.maxX));
+    const closestZ = Math.max(c.minZ, Math.min(z, c.maxZ));
+    const dx = x - closestX;
+    const dz = z - closestZ;
+    const distSq = dx * dx + dz * dz;
+    if (distSq < radius * radius) {
+      const dist = Math.sqrt(distSq) || 0.0001;
+      const overlap = radius - dist;
+      x += (dx / dist) * overlap;
+      z += (dz / dist) * overlap;
+    }
+  }
+  return { x, z };
+}
+
+// ================= MAIN UPDATE LOOP =================
+let lastTime = performance.now();
+
+function update(dt) {
+  if (gameState === 'dead') {
+    deathCamAngle += dt * 0.55;
+    const midX = (fallenPlayerGroup.position.x + macan.pos.x) * 0.5;
+    const midZ = (fallenPlayerGroup.position.z + macan.pos.z) * 0.5;
+    playerCam.position.set(midX + Math.cos(deathCamAngle) * 4.6, 2.65, midZ + Math.sin(deathCamAngle) * 4.6);
+    playerCam.lookAt(midX, 0.75, midZ);
+    macan.mesh.rotation.y += dt * 1.4;
+    activeCam = playerCam;
+    return;
+  }
+
+  if (gameState !== 'playing') {
+    const t = performance.now() * 0.00025;
+    playerCam.up.set(0, 1, 0);
+    playerCam.position.set(Math.sin(t) * 16, 6.5, Math.cos(t) * 16 + 2);
+    playerCam.lookAt(0, 1.5, 1);
+    macan.mesh.rotation.y += dt * 0.8;
+    activeCam = playerCam;
+    return;
+  }
+
+  if (toastTimer > 0) {
+    toastTimer -= dt;
+    if (toastTimer <= 0) document.getElementById('toast-msg').style.display = 'none';
+  }
+
+  // ---- 1. PLAYER MOVEMENT ----
+  if (!cctvActive && !war.inDrone) {
+    if (keys['ArrowLeft']) player.yaw += 2.1 * dt;
+    if (keys['ArrowRight']) player.yaw -= 2.1 * dt;
+
+    let moveF = 0, moveR = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) moveF += 1;
+    if (keys['KeyS'] || keys['ArrowDown']) moveF -= 1;
+    if (keys['KeyD']) moveR += 1;
+    if (keys['KeyA']) moveR -= 1;
+
+    if (touchJoy.active && Math.hypot(touchJoy.dx, touchJoy.dy) > 0.14) {
+      moveF += touchJoy.dy;
+      moveR += touchJoy.dx;
+    }
+
+    const mag = Math.hypot(moveF, moveR);
+    player.movedThisFrame = mag > 0.05;
+
+    if (player.movedThisFrame) {
+      const clampedMag = Math.min(1, mag);
+      moveF = (moveF / mag) * clampedMag;
+      moveR = (moveR / mag) * clampedMag;
+      const speed = player.crouching ? 2.6 : 5.4;
+      const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+      const dx = (-sinY * moveF + cosY * moveR) * speed * dt;
+      const dz = (-cosY * moveF - sinY * moveR) * speed * dt;
+      const res = resolveMovement(player.pos.x + dx, player.pos.z + dz);
+      player.pos.x = res.x;
+      player.pos.z = res.z;
+    }
+  } else {
+    player.movedThisFrame = false;
+  }
+
+  const targetEyeY = player.crouching ? 0.95 : 1.72;
+  player.pos.y += (targetEyeY - player.pos.y) * Math.min(1, dt * 12);
+
+  playerCam.position.copy(player.pos);
+  playerCam.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+
+  // Booth door & Pigpen gate animations
+  const targetDoorY = booth.doorClosed ? 1.32 : 3.7;
+  booth.doorMesh.position.y += (targetDoorY - booth.doorMesh.position.y) * Math.min(1, dt * 9);
+
+  if (pigpen.gateOpen && pigpen.gateAngle < 1.85) {
+    pigpen.gateAngle = Math.min(1.85, pigpen.gateAngle + dt * 3.8);
+    if (pigpen.gatePivot) pigpen.gatePivot.rotation.y = pigpen.gateAngle;
+  }
+
+  // ---- 2. ZONE DETECTION, HIDING & CATS ----
+  const inBooth = isInsideBooth(player.pos);
+  const inHouse = isInsideHouse(player.pos);
+  const inPigpen = isInsidePigpen(player.pos);
+  const inBackyard = player.pos.z < -26;
+
+  document.getElementById('zone-label').textContent = inBooth ? 'Будка'
+    : (inPigpen ? 'Свинарник'
+      : (inBackyard ? 'Задний двор'
+        : (inHouse ? (isNearParasha(player.pos) ? 'Параша' : 'Дом') : 'Двор')));
+
+  // Auto-hide when crouching at Parasha or in Pigpen (ONLY if pigs haven't escaped!)
+  const shouldHideParasha = isNearParasha(player.pos) && player.crouching;
+  const shouldHidePigs = inPigpen && player.crouching && !tasks.pigsRescued;
+  if (player.hiddenAtParasha !== shouldHideParasha || player.hiddenAtPigs !== shouldHidePigs) {
+    player.hiddenAtParasha = shouldHideParasha;
+    player.hiddenAtPigs = shouldHidePigs;
+    syncHideUI();
+  }
+
+  if (inHouse && !tasks.catsPlayed) {
+    tasks.catsPlayed = true;
+    try {
+      catsAudio.currentTime = 0;
+      catsAudio.volume = 0.9;
+      catsAudio.play().catch(() => {});
+    } catch (e) {}
+    showToast('🐱 В ДОМЕ КУЧА КОТОВ! *звуки котов*', 3.4);
+  }
+
+  // ---- NIGHT 5 WAR MODE BRANCH ----
+  if (war.active) {
+    updateWarMode(dt);
+    // Still animate particles & booth door in Night 5
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      p.vel.y -= 14 * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      if (p.mesh.position.y < 0.08) { p.mesh.position.y = 0.08; p.vel.y *= -0.35; }
+      if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
+    }
+    const promptEl = document.getElementById('interact-prompt');
+    if (!war.declared && !cctvActive) {
+      // Pulse the 3D red button light in the booth
+      if (war.buttonLight) {
+        war.buttonLight.intensity = 1.6 + Math.sin(performance.now() * 0.008) * 1.1;
+      }
+      const mDecl = document.getElementById('m-btn-war-declare');
+      if (isNearWarButton()) {
+        promptEl.textContent = touchMode
+          ? '🔴 НАЖАТЬ КРАСНУЮ КНОПКУ — ОБЪЯВИТЬ ВОЙНУ МАКАНУ!'
+          : '[E] 🔴 НАЖАТЬ КРАСНУЮ КНОПКУ — ОБЪЯВИТЬ ВОЙНУ МАКАНУ!';
+        promptEl.classList.add('war-red-prompt');
+        promptEl.style.display = 'block';
+        if (mDecl) mDecl.style.display = 'flex';
+      } else {
+        promptEl.classList.remove('war-red-prompt');
+        promptEl.style.display = 'none';
+        if (mDecl) mDecl.style.display = 'none';
+      }
+    } else {
+      promptEl.classList.remove('war-red-prompt');
+      promptEl.style.display = 'none';
+    }
+    return;
+  }
+
+  // ---- 3. HUNGER & THIRST ----
+  const drainMult = 1 + (currentNight - 1) * 0.14;
+  player.hunger -= 1.25 * drainMult * dt;
+  player.thirst -= 1.45 * drainMult * dt;
+  if (player.hunger <= 0) {
+    triggerDeath('Ты просто сдох от голода! Надо было жрать халяль колбасу в будке!');
+    return;
+  }
+  if (player.thirst <= 0) {
+    triggerDeath('Ты сдох от жажды! Надо было пить молоко фембоев в будке!');
+    return;
+  }
+
+  // ---- 4. SHOUT COOLDOWN (5s) ----
+  if (player.shoutCooldown > 0) {
+    player.shoutCooldown = Math.max(0, player.shoutCooldown - dt);
+  }
+
+  // ---- 5. EARS MECHANIC (3s COOLDOWN, MAX 5s HOLD) ----
+  if (player.earCooldown > 0) {
+    player.earCooldown = Math.max(0, player.earCooldown - dt);
+    player.earsCovered = false;
+    // Full 5s stamina recharges over the 3s cooldown
+    player.earHoldTime = Math.max(0, player.earHoldTime - dt * (5.0 / EAR_COOLDOWN_SEC));
+  } else if (player.earsInputHeld) {
+    player.earsCovered = true;
+    player.earHoldTime += dt;
+    if (player.earHoldTime >= 5.0) {
+      player.earHoldTime = 5.0;
+      player.earsCovered = false;
+      player.earCooldown = EAR_COOLDOWN_SEC; // 3 seconds cooldown!
+      showToast('🙉 Уши устали! КД 3 секунды — потом зажми снова!', 2.0);
+    }
+  } else {
+    player.earsCovered = false;
+    player.earHoldTime = Math.max(0, player.earHoldTime - dt * 2.6);
+  }
+
+  document.getElementById('ear-cover-overlay').style.display = player.earsCovered ? 'block' : 'none';
+  document.getElementById('btn-ears').classList.toggle('active', player.earsCovered);
+  document.getElementById('m-btn-ears').classList.toggle('active', player.earsCovered);
+  document.getElementById('m-btn-ears').classList.toggle('disabled', player.earCooldown > 0);
+
+  // ---- 6. MACAN TRACK EVENT ----
+  if (!trackEvent.active) {
+    trackEvent.exposure = Math.max(0, trackEvent.exposure - dt * 0.9);
+    trackEvent.nextRandomTimer -= dt;
+    if (trackEvent.nextRandomTimer <= 0) {
+      startMacanTrack(false);
+      trackEvent.nextRandomTimer = Math.max(18, 34 - currentNight * 3) + Math.random() * 14;
+    }
+  } else {
+    trackEvent.elapsed += dt;
+    macanAudio.volume = player.earsCovered ? 0.0 : 0.85;
+
+    if (trackEvent.elapsed >= 30.0 || (!macanAudio.paused && macanAudio.currentTime >= 30.0)) {
+      if (trackEvent.fromSpeaker && macan.state === 'spinning_booth') {
+        trackEvent.elapsed = 0;
+        try { macanAudio.currentTime = 0; } catch(e){}
+      } else {
+        stopMacanTrack();
+        showToast('🎵 Первые 30 секунд трека Макана закончились! Уши спасены.', 2.2);
+      }
+    } else {
+      if (!player.earsCovered) {
+        trackEvent.exposure += dt;
+        if (trackEvent.exposure >= 10.0) {
+          triggerDeath('Ты слушал трек Макана больше 10 секунд без закрытых ушей! Мозг не выдержал ☠️');
+          return;
+        }
+      } else {
+        // Gentle ear relief while covered so 3s CD over 30s track is fair and playable
+        trackEvent.exposure = Math.max(0, trackEvent.exposure - dt * 0.42);
+      }
+      document.getElementById('track-left').textContent = Math.max(0, Math.ceil(30 - trackEvent.elapsed));
+      document.getElementById('exposure-sec').textContent = trackEvent.exposure.toFixed(1);
+      document.getElementById('music-exposure-fill').style.width = `${Math.min(100, (trackEvent.exposure / 10) * 100)}%`;
+    }
+  }
+
+  // ---- 7. TASK 1: POOP ON ALBUM ----
+  if (!tasks.albumDone) {
+    const distAlbum = Math.hypot(player.pos.x - house.albumPos.x, player.pos.z - house.albumPos.z);
+    const poopBox = document.getElementById('poop-bar-box');
+    if (distAlbum < 1.85 && player.crouching) {
+      poopBox.style.display = 'block';
+      if (!player.movedThisFrame) {
+        tasks.albumProgress += dt;
+        if (tasks.albumProgress >= 5.0) {
+          tasks.albumDone = true;
+          poopGroup.visible = true;
+          poopBox.style.display = 'none';
+          sfxFart();
+          spawnParticles(new THREE.Vector3(house.albumPos.x, 0.5, house.albumPos.z), 0x6b3e1e, 24, 4);
+          updateTasksUI();
+          showToast('💩 ТЫ НАСРАЛ НА «MACAN — I AM 2»! ЗАДАНИЕ ВЫПОЛНЕНО!', 3.6);
+        }
+      } else {
+        tasks.albumProgress = Math.max(0, tasks.albumProgress - dt * 2.5);
+        showToast('💩 НЕ ДВИГАЙСЯ пока срёшь на альбом!', 1.0);
+      }
+      document.getElementById('poop-sec').textContent = Math.min(5, tasks.albumProgress).toFixed(1);
+      document.getElementById('poop-bar-fill').style.width = `${Math.min(100, (tasks.albumProgress / 5) * 100)}%`;
+    } else {
+      poopBox.style.display = 'none';
+      if (tasks.albumProgress > 0) tasks.albumProgress = Math.max(0, tasks.albumProgress - dt * 1.5);
+    }
+  }
+
+  // ---- 8. MACAN AI ----
+  updateMacanAI(dt, inBooth, inHouse, inPigpen);
+
+  // ---- 9. SPEAKER & THROWN POOP PHYSICS ----
+  updateSpeaker(dt);
+  updateThrownPoops(dt);
+
+  // ---- 10. ANIMATE CATS, PIGS & PARTICLES ----
+  const now = performance.now() * 0.001;
+  cats.forEach(c => {
+    c.angle += dt * 0.45 * c.speed;
+    c.group.position.x = c.baseX + Math.cos(c.angle) * 0.85;
+    c.group.position.z = c.baseZ + Math.sin(c.angle) * 0.85;
+    c.group.position.y = 0.14 + Math.abs(Math.sin(now * 4 + c.hopPhase)) * 0.08;
+    c.group.rotation.y = -c.angle;
+  });
+
+  pigs.forEach(p => {
+    if (!p.group.visible) return;
+    if (!p.escaped) {
+      // Happily wandering inside pigpen
+      p.angle += dt * 0.42 * p.speed;
+      p.group.position.x = p.homeX + Math.cos(p.angle) * 1.1;
+      p.group.position.z = p.homeZ + Math.sin(p.angle) * 1.1;
+      p.group.position.y = 0.03 + Math.abs(Math.sin(now * 5 + p.hopPhase)) * 0.07;
+      p.group.rotation.y = Math.atan2(-Math.sin(p.angle), Math.cos(p.angle));
+    } else {
+      // Run out through open gate (-2.5, -30) and escape away!
+      const target = p.escapePhase === 0
+        ? new THREE.Vector3(-2.5, 0.03, -29.2)
+        : new THREE.Vector3(p.escapeDirX, 0.03, -29.0);
+      const toT = new THREE.Vector3().subVectors(target, p.group.position);
+      toT.y = 0;
+      if (toT.length() < 0.9) {
+        if (p.escapePhase === 0) p.escapePhase = 1;
+        else p.group.visible = false;
+      } else {
+        toT.normalize();
+        p.group.position.addScaledVector(toT, 6.8 * dt);
+        p.group.position.y = 0.03 + Math.abs(Math.sin(now * 14 + p.hopPhase)) * 0.16;
+        p.group.rotation.y = Math.atan2(toT.x, toT.z);
+      }
+    }
+  });
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.vel.y -= 14 * dt;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    if (p.mesh.position.y < 0.08) { p.mesh.position.y = 0.08; p.vel.y *= -0.35; }
+    if (p.life <= 0) {
+      scene.remove(p.mesh);
+      particles.splice(i, 1);
+    }
+  }
+
+  // ---- 11. UPDATE HUD & PROMPTS ----
+  updateHUD(inBooth, inHouse, inPigpen);
+}
+
+function updateMacanAI(dt, inBooth, inHouse, inPigpen) {
+  const alertEl = document.getElementById('alert-banner');
+
+  if (inHouse && macan.state === 'stalking') {
+    macan.houseCooldown -= dt;
+    if (macan.houseCooldown <= 0) {
+      macan.state = 'entering_house';
+      macan.houseTimer = 8.5;
+      macan.houseCooldown = Math.max(14, 24 - currentNight * 2);
+      macan.pos.set(0, 1.35, -2.0);
+      alertEl.textContent = '⚠️ МАКАН ЗАХОДИТ В ДОМ! ПРЯЧЬСЯ У ПАРАШИ! 🚽';
+      alertEl.style.display = 'block';
+      playTone(95, 0.5, 'sawtooth', 0.3, 60);
+    }
+  }
+
+  if (macan.state === 'knocked_back') {
+    // Dramatic flying knockback back to Macan's base!
+    alertEl.style.display = 'none';
+    macan.knockProgress += dt * 1.35;
+    const t = Math.min(1, macan.knockProgress);
+    macan.pos.lerpVectors(macan.knockStart, macan.homePos, t);
+    macan.pos.y = 1.35 + Math.sin(t * Math.PI) * 5.2; // flies through the air!
+    macan.mesh.rotation.x += dt * 10;
+    macan.mesh.rotation.y += dt * 14;
+    if (t >= 1) {
+      macan.pos.copy(macan.homePos);
+      macan.mesh.rotation.set(0, 0, 0);
+      macan.state = 'fleeing'; // stays stunned at base for fleeCooldown
+      spawnParticles(macan.pos, 0x6b3b14, 22, 7);
+    }
+  }
+  else if (macan.state === 'fleeing') {
+    alertEl.style.display = 'none';
+    const toHome = new THREE.Vector3().subVectors(macan.homePos, macan.pos);
+    toHome.y = 0;
+    if (toHome.length() < 1.2) {
+      macan.fleeCooldown -= dt;
+      if (macan.fleeCooldown <= 0) {
+        macan.mesh.rotation.set(0, 0, 0);
+        macan.state = 'stalking';
+      }
+    } else {
+      toHome.normalize();
+      macan.pos.addScaledVector(toHome, 8.8 * dt);
+      macan.mesh.rotation.y += dt * 9;
+    }
+  }
+  else if (macan.state === 'spinning_booth') {
+    macan.mesh.rotation.y += dt * 11.5;
+    macan.pos.y = 1.35 + Math.abs(Math.sin(performance.now() * 0.012)) * 0.35;
+    alertEl.textContent = '🔊 МАКАН КРУТИТСЯ С КОЛОНКОЙ! ЗАКРЫВАЙ УШИ, ХВАТАЙ КОЛОНКУ И КИНЬ В НЕГО!';
+    alertEl.style.display = 'block';
+
+    if (speaker.state === 'none') {
+      macan.speakerRespawnTimer -= dt;
+      if (macan.speakerRespawnTimer <= 0) spawnSpeakerNearMacan();
+    }
+  }
+  else if (macan.state === 'entering_house') {
+    const target = new THREE.Vector3(0, 1.35, -15.5);
+    const toT = new THREE.Vector3().subVectors(target, macan.pos); toT.y = 0;
+    if (toT.length() < 1.0) {
+      macan.state = 'patrol_house';
+    } else {
+      toT.normalize();
+      macan.pos.addScaledVector(toT, (macan.baseSpeed + 1.35) * dt);
+      macan.mesh.lookAt(target.x, 1.35, target.z);
+    }
+    if (inHouse && macan.pos.z < -7.0 && !player.hiddenAtParasha) {
+      const toP = new THREE.Vector3().subVectors(player.pos, macan.pos); toP.y = 0; toP.normalize();
+      macan.pos.addScaledVector(toP, (macan.baseSpeed + 2.6) * dt);
+    }
+  }
+  else if (macan.state === 'patrol_house') {
+    macan.houseTimer -= dt;
+    if (inHouse && !player.hiddenAtParasha) {
+      alertEl.textContent = '☠️ МАКАН ТЕБЯ ЗАМЕТИЛ! БЕГИ К ПАРАШЕ!';
+      const toP = new THREE.Vector3().subVectors(player.pos, macan.pos); toP.y = 0; toP.normalize();
+      macan.pos.addScaledVector(toP, (macan.baseSpeed + 2.7) * dt);
+      macan.mesh.lookAt(player.pos.x, 1.35, player.pos.z);
+    } else {
+      const patrolX = Math.sin(performance.now() * 0.0012) * 5.2;
+      const patrolZ = -14.5 + Math.cos(performance.now() * 0.0012) * 3.5;
+      const toPat = new THREE.Vector3(patrolX - macan.pos.x, 0, patrolZ - macan.pos.z);
+      if (toPat.length() > 0.3) {
+        toPat.normalize();
+        macan.pos.addScaledVector(toPat, macan.baseSpeed * 1.15 * dt);
+      }
+      macan.mesh.rotation.y += dt * 1.5;
+      if (player.hiddenAtParasha) {
+        alertEl.textContent = `🚽 ТИХО! Макан в доме... Уйдёт через ${Math.ceil(macan.houseTimer)}с`;
+      }
+    }
+    if (macan.houseTimer <= 0) {
+      macan.state = 'leaving_house';
+      alertEl.style.display = 'none';
+      showToast('😮‍💨 Макан не нашёл тебя и уходит из дома!', 2.6);
+    }
+  }
+  else if (macan.state === 'leaving_house') {
+    const exitTarget = new THREE.Vector3(0, 1.35, -1.5);
+    const toE = new THREE.Vector3().subVectors(exitTarget, macan.pos); toE.y = 0;
+    if (toE.length() < 1.2) macan.state = 'stalking';
+    else {
+      toE.normalize();
+      macan.pos.addScaledVector(toE, (macan.baseSpeed + 1.2) * dt);
+    }
+  }
+  else {
+    // Normal STALKING
+    alertEl.style.display = 'none';
+    macan.pos.y = 1.35 + Math.sin(performance.now() * 0.004) * 0.08;
+
+    let targetPos = new THREE.Vector3(player.pos.x, 1.35, player.pos.z);
+
+    if (player.hiddenAtPigs) {
+      // Player is hidden among the pigs! Macan patrols outside the pigpen confused!
+      const t = performance.now() * 0.0009;
+      targetPos.set(-2.5 + Math.cos(t) * 8.5, 1.35, -28.6);
+    } else if (inBooth && booth.doorClosed) {
+      targetPos.set(0, 1.35, 9.2);
+    } else if (player.pos.z < -26 && macan.pos.z > -25.5) {
+      // Navigate around/through house backdoor toward backyard
+      if (isInsideHouse(macan.pos)) targetPos.set(house.backDoorX, 1.35, -27.5);
+      else if (macan.pos.z > -6.5) targetPos.set(macan.pos.x < 0 ? -15.5 : 15.5, 1.35, -18);
+      else targetPos.set(macan.pos.x < 0 ? -14.5 : 14.5, 1.35, -29.5);
+    } else if (!inHouse && isInsideHouse(macan.pos)) {
+      targetPos.set(0, 1.35, -4.0);
+    } else if (inHouse && !isInsideHouse(macan.pos)) {
+      targetPos.set(0, 1.35, -6.5);
+    }
+
+    const dir = new THREE.Vector3().subVectors(targetPos, macan.pos);
+    dir.y = 0;
+    if (dir.length() > 0.2) {
+      dir.normalize();
+      macan.pos.addScaledVector(dir, macan.baseSpeed * dt);
+      macan.mesh.lookAt(targetPos.x, 1.35, targetPos.z);
+    }
+
+    const distToBoothFront = Math.hypot(macan.pos.x - 0, macan.pos.z - 10.2);
+    if (booth.doorClosed && distToBoothFront < 3.6) {
+      macan.state = 'spinning_booth';
+      macan.pos.set(0, 1.35, 6.2);
+      spawnSpeakerNearMacan();
+      startMacanTrack(true);
+      showToast('🔊 ТЫ ЗАКРЫЛ БУДКУ — МАКАН ВКЛЮЧИЛ КОЛОНКУ И КРУТИТСЯ!', 3.8);
+    }
+  }
+
+  macan.mesh.position.copy(macan.pos);
+
+  // Touch Macan = Death (unless fleeing/knocked back, behind closed booth door, or hidden among pigs!)
+  const touchDist = Math.hypot(player.pos.x - macan.pos.x, player.pos.z - macan.pos.z);
+  const canTouch = (macan.state !== 'fleeing' && macan.state !== 'knocked_back')
+    && !(inBooth && booth.doorClosed && macan.pos.z < 11.4)
+    && !player.hiddenAtPigs;
+  if (canTouch && touchDist < 1.55) {
+    if (inHouse && !player.hiddenAtParasha && (macan.state === 'entering_house' || macan.state === 'patrol_house')) {
+      triggerDeath('Макан зашёл в дом, а ты не спрятался у параши! 🚽☠️');
+    } else if (inPigpen && tasks.pigsRescued) {
+      triggerDeath('Свиньи сбежали, спрятаться не вышло — Макан тебя поймал! 🐷☠️');
+    } else {
+      triggerDeath('Ты коснулся куба Макана! ☠️☝️');
+    }
+  }
+}
+
+function spawnSpeakerNearMacan() {
+  speaker.state = 'ground_playing';
+  speaker.pos.set(0.4, 0.36, 9.7);
+  speaker.mesh.position.copy(speaker.pos);
+  speaker.mesh.rotation.set(0, 0, 0);
+  speaker.mesh.visible = true;
+}
+
+function updateSpeaker(dt) {
+  if (speaker.state === 'ground_playing') {
+    const pulse = 1 + Math.sin(performance.now() * 0.03) * 0.09;
+    speaker.mesh.scale.set(pulse, pulse, pulse);
+    speaker.mesh.position.copy(speaker.pos);
+  }
+  else if (speaker.state === 'held') {
+    speaker.mesh.scale.set(0.75, 0.75, 0.75);
+    const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+    const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, player.yaw, 0, 'YXZ'));
+    speaker.pos.copy(player.pos).addScaledVector(forward, 1.05).addScaledVector(right, 0.48);
+    speaker.pos.y -= 0.32;
+    speaker.mesh.position.copy(speaker.pos);
+    speaker.mesh.rotation.y = player.yaw;
+  }
+  else if (speaker.state === 'thrown') {
+    speaker.mesh.scale.set(1, 1, 1);
+    speaker.vel.y -= 18.5 * dt;
+    speaker.pos.addScaledVector(speaker.vel, dt);
+    speaker.mesh.position.copy(speaker.pos);
+    speaker.mesh.rotation.x += speaker.spinVel.x * dt;
+    speaker.mesh.rotation.y += speaker.spinVel.y * dt;
+    speaker.mesh.rotation.z += speaker.spinVel.z * dt;
+
+    if (speaker.pos.distanceTo(macan.pos) < 2.25) {
+      sfxBreak();
+      spawnParticles(speaker.pos, 0xff2e55, 30, 8);
+      spawnParticles(speaker.pos, 0x222222, 20, 7);
+      speaker.state = 'none';
+      speaker.mesh.visible = false;
+      stopMacanTrack();
+      humiliateMacan('💥 КОЛОНКА РАЗБИЛАСЬ ОБ МАКАНА! ОН В СТРАХЕ УБЕЖАЛ!');
+      return;
+    }
+
+    if (speaker.pos.y <= 0.32) {
+      sfxBreak();
+      spawnParticles(speaker.pos, 0x333333, 24, 6);
+      spawnParticles(speaker.pos, 0xff2e55, 16, 6);
+      speaker.state = 'none';
+      speaker.mesh.visible = false;
+
+      if (Math.hypot(speaker.pos.x - macan.pos.x, speaker.pos.z - macan.pos.z) < 3.0 && macan.state === 'spinning_booth') {
+        stopMacanTrack();
+        humiliateMacan('💥 КОЛОНКА РАЗБИЛАСЬ РЯДОМ С МАКАНОМ! ОН В СТРАХЕ УБЕЖАЛ!');
+      } else {
+        showToast('💥 Колонка разбилась! Мимо! Макан достаёт новую...', 2.4);
+        macan.speakerRespawnTimer = 2.0;
+      }
+    }
+  }
+}
+
+function updateThrownPoops(dt) {
+  for (let i = thrownPoops.length - 1; i >= 0; i--) {
+    const tp = thrownPoops[i];
+    tp.life -= dt;
+    tp.vel.y -= 18.0 * dt;
+    tp.pos.addScaledVector(tp.vel, dt);
+    tp.mesh.position.copy(tp.pos);
+    tp.mesh.rotation.x += tp.spin.x * dt;
+    tp.mesh.rotation.y += tp.spin.y * dt;
+    tp.mesh.rotation.z += tp.spin.z * dt;
+
+    // Direct hit on Macan!
+    if (tp.pos.distanceTo(macan.pos) < 2.55) {
+      sfxSplat();
+      sfxFart();
+      spawnParticles(tp.pos, 0x6b3b14, 34, 8);
+      spawnParticles(tp.pos, 0x8b5a2b, 20, 6);
+      scene.remove(tp.mesh);
+      thrownPoops.splice(i, 1);
+      knockMacanToBase();
+      continue;
+    }
+
+    // Ground splat (with splash radius!)
+    if (tp.pos.y <= 0.2 || tp.life <= 0) {
+      sfxSplat();
+      spawnParticles(tp.pos, 0x6b3b14, 22, 5);
+      const splashDist = Math.hypot(tp.pos.x - macan.pos.x, tp.pos.z - macan.pos.z);
+      scene.remove(tp.mesh);
+      thrownPoops.splice(i, 1);
+      if (splashDist < 3.3 && macan.state !== 'knocked_back') {
+        knockMacanToBase();
+      } else {
+        showToast('💩 Лепёха шлёпнулась мимо!', 1.5);
+      }
+    }
+  }
+}
+
+function updateHUD(inBooth, inHouse, inPigpen) {
+  document.getElementById('val-hunger').textContent = `${Math.ceil(player.hunger)}%`;
+  document.getElementById('bar-hunger').style.width = `${Math.max(0, player.hunger)}%`;
+  document.getElementById('val-thirst').textContent = `${Math.ceil(player.thirst)}%`;
+  document.getElementById('bar-thirst').style.width = `${Math.max(0, player.thirst)}%`;
+
+  const earLeft = Math.max(0, 5.0 - player.earHoldTime);
+  const mEarsLbl = document.getElementById('m-ears-lbl');
+  if (player.earCooldown > 0) {
+    document.getElementById('val-ears').textContent = `КД ${player.earCooldown.toFixed(1)}с`;
+    document.getElementById('bar-ears').style.width = `${((EAR_COOLDOWN_SEC - player.earCooldown) / EAR_COOLDOWN_SEC) * 100}%`;
+    document.getElementById('bar-ears').style.background = 'linear-gradient(90deg,#ff4757,#ff6b81)';
+    mEarsLbl.textContent = `${player.earCooldown.toFixed(1)}с`;
+  } else {
+    document.getElementById('val-ears').textContent = `${earLeft.toFixed(1)}с`;
+    document.getElementById('bar-ears').style.width = `${(earLeft / 5.0) * 100}%`;
+    document.getElementById('bar-ears').style.background = 'linear-gradient(90deg,#1e90ff,#70a1ff)';
+    mEarsLbl.textContent = 'УШИ';
+  }
+
+  const shoutEl = document.getElementById('val-shout');
+  const shoutBar = document.getElementById('bar-shout');
+  const btnShout = document.getElementById('btn-shout');
+  const mBtnShout = document.getElementById('m-btn-shout');
+  const mShoutLbl = document.getElementById('m-shout-lbl');
+  if (player.shoutCooldown > 0) {
+    shoutEl.textContent = `${player.shoutCooldown.toFixed(1)}с`;
+    shoutBar.style.width = `${((5 - player.shoutCooldown) / 5) * 100}%`;
+    shoutBar.style.background = '#ff4757';
+    btnShout.classList.add('disabled');
+    mBtnShout.classList.add('disabled');
+    mShoutLbl.textContent = `${player.shoutCooldown.toFixed(1)}с`;
+  } else {
+    shoutEl.textContent = 'ГОТОВ';
+    shoutBar.style.width = '100%';
+    shoutBar.style.background = 'linear-gradient(90deg,#2ed573,#7bed9f)';
+    btnShout.classList.remove('disabled');
+    mBtnShout.classList.remove('disabled');
+    mShoutLbl.textContent = 'ХУЕСОС';
+  }
+
+  // Contextual prompt
+  const promptEl = document.getElementById('interact-prompt');
+  const mInteract = document.getElementById('m-btn-interact');
+  let promptText = '';
+  let canInteract = false;
+
+  if (!cctvActive) {
+    const nearPatty = findNearestPoopPatty(2.8);
+    if (speaker.state === 'ground_playing' && player.pos.distanceTo(speaker.pos) < 4.3) {
+      promptText = '🔊 ВЗЯТЬ КОЛОНКУ'; canInteract = true;
+    } else if (nearPatty) {
+      promptText = `💩 ПОДОБРАТЬ ЛЕПЁХУ ГОВНА (${player.poopAmmo}/5)`; canInteract = true;
+    } else if (!pigpen.gateOpen && isNearPigGate(player.pos)) {
+      promptText = '🐷 ОТКРЫТЬ ВОРОТА (СПАСТИ СВИНЕЙ!)'; canInteract = true;
+    } else if (!tasks.cableCut && player.pos.distanceTo(new THREE.Vector3(11.1, 1.5, -12)) < 3.4) {
+      promptText = '✂️ ОТРЕЗАТЬ КАБЕЛЬ ИНТЕРНЕТА'; canInteract = true;
+    } else if (!tasks.albumDone && Math.hypot(player.pos.x - house.albumPos.x, player.pos.z - house.albumPos.z) < 2.2 && !player.crouching) {
+      promptText = '💩 ПРИСЯДЬ НА АЛЬБОМ (5 СЕК, НЕ ДВИГАЙСЯ)';
+    } else if (isNearParasha(player.pos)) {
+      promptText = player.hiddenAtParasha ? '🚽 ВЫЛЕЗТИ ИЗ-ЗА ПАРАШИ' : '🚽 СПРЯТАТЬСЯ У ПАРАШИ'; canInteract = true;
+    } else if (inPigpen) {
+      if (!tasks.pigsRescued) {
+        promptText = player.hiddenAtPigs ? '🐷 ВСТАТЬ (ВЫЛЕЗТИ ОТ СВИНЕЙ)' : '🐷 СПРЯТАТЬСЯ У СВИНЕЙ';
+        canInteract = true;
+      } else {
+        promptText = '🐷 СВИНЬИ СБЕЖАЛИ — ПРЯТАТЬСЯ НЕЛЬЗЯ';
+      }
+    } else if (inBooth && player.pos.distanceTo(new THREE.Vector3(-1.85, 1.0, 15.55)) < 2.2) {
+      promptText = '🌭 ПОЖРАТЬ ХАЛЯЛЬ КОЛБАСЫ'; canInteract = true;
+    } else if (inBooth && player.pos.distanceTo(new THREE.Vector3(-1.0, 1.1, 15.55)) < 2.2) {
+      promptText = '🥛 ВЫПИТЬ МОЛОКО ФЕМБОЕВ'; canInteract = true;
+    } else if (Math.hypot(player.pos.x, player.pos.z - 11.4) < 3.0) {
+      promptText = booth.doorClosed ? '🚪 ОТКРЫТЬ ДВЕРЬ БУДКИ' : '🚪 ЗАКРЫТЬ ДВЕРЬ БУДКИ'; canInteract = true;
+    }
+  }
+  mInteract.classList.toggle('highlight', canInteract);
+  if (promptText) {
+    promptEl.textContent = touchMode ? promptText : `[E] ${promptText}`;
+    promptEl.style.display = 'block';
+  } else {
+    promptEl.style.display = 'none';
+  }
+}
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.08, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  if (renderer && scene && activeCam) {
+    renderer.render(scene, activeCam);
+  }
+}
+
+window.addEventListener('load', () => {
+  setTouchMode(touchMode);
+  const boot = () => {
+    if (typeof THREE === 'undefined') {
+      setTimeout(boot, 100);
+      return;
+    }
+    initThree();
+    lastTime = performance.now();
+    requestAnimationFrame(animate);
+  };
+  boot();
+});
+</script>
+</body>
+</html>
